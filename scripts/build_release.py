@@ -27,7 +27,7 @@ with archive.open('wb') as raw, gzip.GzipFile(filename='', mode='wb', fileobj=ra
             info.mtime = 0
             tar.addfile(info, io.BytesIO(data))
 sha = hashlib.sha256(archive.read_bytes()).hexdigest()
-notes=['Compact sidebar: My servers, Library, Operations and Administration, with related pages nested underneath.','One group opens at a time; current-page markers and access-based visibility keep navigation clear.','Mobile navigation now uses a full-height drawer with backdrop, Escape and keyboard focus support.']
+notes=['Provisioning automatically loads the module title and memory requirement; repository IDs are kept in an optional reference section.','Your chosen server name is preserved, and module-detail lookups can be retried without losing edits.','Original module filenames and content remain unchanged. Downloads and preparation continue in the background after confirmation.']
 info={'version':version,'filename':archive.name,'sha256':sha,'bytes':archive.stat().st_size,'platform':'linux-x86_64','console_port':5121,'notes':notes}
 (out/'release.json').write_text(json.dumps(info,indent=2)+'\n')
 (out / 'SHA256SUMS').write_text(sha + '  ' + archive.name + '\n'+hashlib.sha256((out/'release.json').read_bytes()).hexdigest()+'  release.json\n')

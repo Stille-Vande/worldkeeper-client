@@ -17,7 +17,7 @@ WORLD_ACTIONS={'nwsync_status':'world.read','nwsync_settings':'world.settings','
  **{k:'world.control' for k in ('start','stop','restart')},**{k:'world.settings' for k in ('settings','reset_settings','settings_preview','settings_apply','allocation','chapter')},
  **{k:'world.credentials' for k in ('credentials','dm_password','database','database_connection')},**{k:'world.players' for k in ('broadcast','save_players','kick')},
  **{k:'world.backups' for k in ('backup_create','backup_restore','backup_delete')},**{k:'world.archive' for k in ('archive','restore_preview','restore')},'delete_instance':'world.delete'}
-HOST_ACTIONS={'encryption_status':'host.security','encryption_save':'host.security',**{k:'host.provision' for k in ('plan','provision','retry')},**{k:'host.imports' for k in ('local_list','local_detail','local_create','local_upload_begin','local_scan','local_finalize','local_remove','local_favorite','local_drop_upload','local_upload')},
+HOST_ACTIONS={'encryption_status':'host.security','encryption_save':'host.security',**{k:'host.provision' for k in ('edition_defaults','plan','provision','retry')},**{k:'host.imports' for k in ('local_list','local_detail','local_create','local_upload_begin','local_scan','local_finalize','local_remove','local_favorite','local_drop_upload','local_upload')},
  **{k:'host.downloads' for k in ('downloads','cache_prune')},**{k:'host.databases' for k in ('database_status','database_initialize')},
  **{k:'host.users' for k in ('users','user_save','user_revoke_sessions','management_status')},'update_install':'host.update_install','update_status':'host.updates','updates':'host.updates','history':'history.read'}
 OPEN_ACTIONS={'overview','favorites','favorite','password_change'}

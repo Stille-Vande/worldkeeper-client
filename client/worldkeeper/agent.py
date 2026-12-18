@@ -7,15 +7,17 @@ from .docker_api import Docker
 from .downloads import Repository,validate_manifest
 from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs
 
-VERSION='0.8.2';LABEL='worldkeeper.installation'
+VERSION='0.8.3';LABEL='worldkeeper.installation'
 CPU_SLEEP='server.tweaks.power-saving.clients-required-to-disable'
 BASELINE={CPU_SLEEP:255,'server.tweaks.use-threaded-timers':False,'server.tweaks.2da-engine-cache-size':1000,'server.tweaks.2da-user-cache-size':1000,'server.vault.backup-server-characters':True,'server.autosave.enabled':False,'server.autosave.interval':0,'taskmanager.threadpool.max-size':2}
 CORE={'max_players':(1,96),'pvp':(0,2),'difficulty':(1,4),'min_level':(1,40),'max_level':(1,40)}
 def validate_plugins(plugins):
- require(isinstance(plugins,list) and len(plugins)<=100,'Invalid required plugins.')
+ require(isinstance(plugins,(list,dict)) and len(plugins)<=100,'Invalid required plugins.')
  for plugin in plugins:
   require(isinstance(plugin,str) and re.fullmatch('[A-Za-z][A-Za-z0-9_]{0,63}',plugin),'Invalid required plugin.')
   require(plugin.casefold() not in ('ruby','dotnet','swig_dotnet'),'This client does not bundle the Ruby or .NET interpreter plugins. This module requires a separate supported runtime.',409)
+  if isinstance(plugins,dict):
+   settings=plugins[plugin];require(isinstance(settings,dict) and set(settings)=={'log_level'} and type(settings['log_level']) is int and 0<=settings['log_level']<=7,'Invalid plugin log level.')
 class Agent:
  def __init__(self,root=None,docker=None):
   self.root=Path(root or os.environ.get('WORLDKEEPER_DATA','/data'));self.config=read_json(self.root/'installation.json');require(self.config,'Installation configuration is missing.',503)
@@ -106,7 +108,7 @@ class Agent:
   result=local_modules.manifest(self,edition.split(':',1)[1]) if edition.startswith('local:') else self.repo.request('/v1/manifest?'+urlencode({'id':edition,'audience':'server'}));manifest=validate_manifest(result);req=manifest['requirements'];cap=self.capacity()
   validate_plugins(req.get('plugins',[]))
   runtime=req.get('runtime_profile');require(not runtime or runtime in self.profiles,'This edition needs a runtime not included in this client.')
-  name=data.get('name') or req.get('config',{}).get('server_name') or edition.split(':',1)[1]
+  name=data.get('name') or library.provisioning_defaults(self,{'edition':edition})['name']
   require(isinstance(name,str) and 1<=len(name)<=64 and all(ord(c)>=32 for c in name),'Use a server name of 1–64 characters.')
   database_overhead=1 if req['database']=='mariadb' and not managed_database.engine(self) else 0
   memory=data.get('memory_gib',max(2,req['memory_gib']));require(type(memory) is int and req['memory_gib']<=memory<=cap['memory_available_gib']-database_overhead,'Insufficient RAM for the world and its private database.')
@@ -176,6 +178,7 @@ class Agent:
   nwsync.environment(self,w,env)
   for plugin in w['plugins']:
    require(re.fullmatch('[A-Za-z][A-Za-z0-9_]{0,63}',plugin),'Invalid required plugin.');env['NWNX_'+plugin.upper()+'_SKIP']='n'
+   if isinstance(w['plugins'],dict):env['NWNX_'+plugin.upper()+'_LOG_LEVEL']=str(w['plugins'][plugin]['log_level'])
   binds=[str(Path(self.config['host_data'])/'instances'/w['id']/'home')+':/nwn/home:rw']
   if w['database']=='mariadb':self.database_environment(w,env,binds)
   port=str(w['port'])+'/udp'
@@ -296,6 +299,7 @@ class Agent:
    return {'entries':[r for r in rows if (not data.get('id') or r['world']==data['id']) and query.casefold() in (r['name']+' '+r['action']+' '+r['detail']).casefold()][:100]}
   if action in ('favorite','cache_prune'):
    with self.lock:return library.favorite(self,data) if action=='favorite' else library.prune(self,data)
+  if action=='edition_defaults':return library.provisioning_defaults(self,data)
   if action=='plan':return self.plan(data)
   if action=='provision':return self.provision(data)
   if action=='retry':return self.retry(data)

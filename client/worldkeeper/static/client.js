@@ -69,8 +69,25 @@
   if(e.data.type==='worldkeeper:select')deployment(e.data.entity_id);
   if(e.data.type==='worldkeeper:favorite'&&typeof e.data.saved==='boolean'){try{await toggleFavorite(e.data.entity_id,e.data.saved);}catch(err){error(err);$('catalog').contentWindow.postMessage({type:'worldkeeper:favorite-error',message:err.message},e.origin);}}
  });
- async function deployment(edition){if(!can('host.provision')){error('Your administrator has not granted provisioning access.');return;}const box=dialog('Provision a module'),form=el('form'),grid=el('div',undefined,'settings-grid');field(grid,'Name','name','');field(grid,'RAM (GiB)','memory_gib',4,'number').min=1;field(grid,'UDP port · shared by the active world','port',5121,'number').readOnly=true;field(grid,'Public listing','public_server',false,'checkbox');form.append(el('p',edition),grid);const review=el('button','Review deployment','primary');appendAction(form,review);box.append(form);
-  form.onsubmit=async e=>{e.preventDefault();review.disabled=true;try{const input=values(form);if(!input.name)delete input.name;const plan=await api('plan',{edition,...input});const summary=dialog('Review deployment');summary.append(el('h3',plan.name),el('p',`${plan.files} files · ${(plan.bytes/1024**3).toFixed(2)} GiB · ${plan.memory_gib} GiB RAM · CPUs ${plan.cpus.join(', ')}`),el('p',`UDP ${plan.port} · ${plan.public_server?'Public listing enabled':'Public listing disabled'} · ${plan.database} persistence`),el('p',plan.message));const notes=el('details');notes.append(el('summary','Requirements and installation notes'));for(const note of plan.requirements)notes.append(el('p',note));summary.append(notes);const b=el('button','Provision this server','primary');b.onclick=async()=>{b.disabled=true;try{await api('provision',{proof:plan.proof,confirm:true});$('dialog').close();selectView('jobs');await refresh();}catch(e){b.disabled=false;error(e);}};appendAction(summary,b);}catch(e){review.disabled=false;error(e);}};
+ async function deployment(edition){
+  if(!can('host.provision')){error('Your administrator has not granted provisioning access.');return;}
+  const box=dialog('Provision a module'),form=el('form'),grid=el('div',undefined,'settings-grid'),heading=el('h3','Loading module details…'),status=el('p','Looking up the title and recommended resources.');status.setAttribute('role','status');
+  const name=field(grid,'Name','name',''),memory=field(grid,'RAM (GiB)','memory_gib',4,'number');name.maxLength=64;memory.min=1;
+  let editedName=false,editedMemory=false;name.oninput=()=>editedName=true;memory.oninput=()=>editedMemory=true;
+  field(grid,'UDP port · shared by the active world','port',5121,'number').readOnly=true;field(grid,'Public listing','public_server',false,'checkbox');
+  const review=el('button','Review deployment','primary'),retry=el('button','Retry module details');review.disabled=true;retry.type='button';retry.hidden=true;
+  const details=el('details');details.hidden=true;details.append(el('summary','Module reference'));
+  form.append(heading,status,grid,details);appendAction(form,review);form.append(retry);box.append(form);
+  async function loadDefaults(){
+   retry.hidden=true;status.textContent='Looking up the title and recommended resources.';
+   try{const defaults=await api('edition_defaults',null,'?'+new URLSearchParams({edition}));if(!form.isConnected||!$('dialog').open)return;
+    heading.textContent=defaults.title;if(!editedName)name.value=defaults.name;if(!editedMemory)memory.value=defaults.memory_gib;memory.min=defaults.memory_gib;
+    status.textContent='Downloads and preparation run in the background after you confirm. The server stays stopped until you start it.';
+    details.replaceChildren(el('summary','Module reference'),el('p','Original module file: '+defaults.module),el('p',defaults.edition));details.hidden=false;review.disabled=false;
+   }catch(e){if(!form.isConnected||!$('dialog').open)return;heading.textContent='Module details unavailable';status.textContent=e.message;retry.hidden=false;}
+  }
+  retry.onclick=loadDefaults;loadDefaults();
+  form.onsubmit=async e=>{e.preventDefault();if(review.disabled)return;review.disabled=true;try{const input=values(form);if(!input.name)delete input.name;const plan=await api('plan',{edition,...input});const summary=dialog('Review deployment');summary.append(el('h3',plan.name),el('p',`${plan.files} files · ${(plan.bytes/1024**3).toFixed(2)} GiB · ${plan.memory_gib} GiB RAM · CPUs ${plan.cpus.join(', ')}`),el('p',`UDP ${plan.port} · ${plan.public_server?'Public listing enabled':'Public listing disabled'} · ${plan.database} persistence`),el('p',plan.message));const notes=el('details');notes.append(el('summary','Requirements and installation notes'));for(const note of plan.requirements)notes.append(el('p',note));summary.append(notes);const b=el('button','Provision this server','primary');b.onclick=async()=>{b.disabled=true;try{await api('provision',{proof:plan.proof,confirm:true});$('dialog').close();selectView('jobs');await refresh();}catch(e){b.disabled=false;error(e);}};appendAction(summary,b);}catch(e){review.disabled=false;error(e);}};
  }
  async function operate(w,action){try{await api(action,{id:w.id});$('dialog').close();await refresh();}catch(e){if(/Players may be connected|character saving/.test(e.message)&&confirm(e.message+' Continue?')){try{await api(action,{id:w.id,acknowledge:true});$('dialog').close();await refresh();}catch(err){error(err);}}else error(e);}}
  async function manage(w){if(selectView('admin'))await window.WorldAdmin.open(w.id);}

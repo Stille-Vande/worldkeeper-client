@@ -28,6 +28,25 @@ class Client(unittest.TestCase):
   atomic_json(self.root/'installation.json',{'id':'0123456789ab','host_data':str(self.root),'engine_image':'owned-fixture','network':'none'});self.docker=Docker();self.agent=Agent(self.root,self.docker)
  def admin_session(self):
   row={'subject':'local-'+'a'*32,'username':'admin','password_hash':FIXTURE_HASH,'credential_revision':1,'label':'Owned administrator','role':'administrator','permissions':list(access.ROLES['administrator']),'worlds':'*','enabled':True,'created_at':1,'last_seen':1,'revision':1};atomic_json(access.user_path(self.agent,row['subject']),row);return access.new_session(self.agent,access.public_user(row))
+ def test_provisioning_uses_catalog_title_without_modifying_resources(self):
+  from worldkeeper import library
+  key='edition:original-owned-1234';config={'module':'Bitter Harvest v2_8.mod','nwnx_enabled':False}
+  req={'config':config,'plugins':{},'database':'native','memory_gib':4}
+  manifest={'schema':'worldkeeper.manifest/v1','entity_id':key,'audience':'server','files':[],'bytes':0,'requirements':req,'blockers':[]}
+  result={'manifest':manifest,'sha256':checksum(manifest)}
+  entry={'id':key,'type':'edition','title':'Bitter Harvest','downloads':[{'audience':'server','ready':True,'requirements':req}]}
+  def request(path):return entry if path.startswith('/v1/entry?') else result
+  before=json.dumps(result,sort_keys=True)
+  with patch.object(self.agent.repo,'request',side_effect=request),patch.object(self.agent.repo,'fetch',side_effect=AssertionError('Metadata must not download content')):
+   defaults=library.provisioning_defaults(self.agent,{'edition':key});self.assertEqual(defaults['name'],'Bitter Harvest');self.assertFalse(list((self.root/'plans').iterdir()));self.assertFalse(list((self.root/'worlds').iterdir()))
+   with patch.object(self.agent,'capacity',return_value={'core_slots':[[6,26]],'memory_available_gib':8,'used_ports':[],'next_port':5399}):
+    plan=self.agent.plan({'edition':key});self.assertEqual(plan['name'],'Bitter Harvest');self.assertTrue(plan['id'].startswith('bitter-harvest-'))
+    plan=self.agent.plan({'edition':key,'name':'Friends night'});self.assertEqual(plan['name'],'Friends night')
+   self.assertEqual(json.dumps(result,sort_keys=True),before);self.assertIsNone(self.docker.value)
+   entry['title']='Long title '*12;self.assertLessEqual(len(library.provisioning_defaults(self.agent,{'edition':key})['name']),64)
+   entry['id']='edition:different'
+   with self.assertRaises(Fault):library.provisioning_defaults(self.agent,{'edition':key})
+   with self.assertRaises(Fault):library.provisioning_defaults(self.agent,{'edition':'https://untrusted.invalid'})
  def test_retired_repository_credentials_and_authentication_removed(self):
   for name in ('repository.json','connection-pending.json'):
    atomic_json(self.root/name,{'retired':'owned fixture'})
@@ -45,6 +64,13 @@ class Client(unittest.TestCase):
   import tomlkit
   value=tomlkit.parse((self.root/'instances/owned-world/home/settings.tml').read_text());self.assertEqual(value['server']['tweaks']['power-saving']['clients-required-to-disable'],255)
   self.assertFalse(any('/var/run/docker.sock' in s for s in body['HostConfig']['Binds']))
+ def test_catalog_plugin_map_preserves_log_levels_and_restrictions(self):
+  from worldkeeper.agent import validate_plugins
+  validate_plugins({});validate_plugins(['Administration'])
+  for plugins in ({'SQL':{'log_level':True}},{'SQL':{'extra':'unsafe'}},{'Ruby':{'log_level':4}}):
+   with self.assertRaises(Fault):validate_plugins(plugins)
+  w=self.world();w['plugins']={'Administration':{'log_level':3}};self.agent.start(w)
+  self.assertIn('NWNX_ADMINISTRATION_LOG_LEVEL=3',self.docker.body['Env'])
  def test_other_container_ownership_is_never_mutated(self):
   w=self.world();self.docker.value={'Config':{'Labels':{LABEL:'another-installation'}},'State':{'Running':True}}
   with self.assertRaises(Fault):self.agent.stop(w,True)

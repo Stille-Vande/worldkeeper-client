@@ -4,6 +4,24 @@ from urllib.parse import urlencode
 from .common import json_paths,remove_json,json_exists,json_mtime,purge_json,Fault,require,read_json,atomic_json,safe,checksum
 
 
+def provisioning_defaults(agent,data):
+ """Resolve display metadata without downloading files or reserving resources."""
+ key=data.get('edition');require(isinstance(key,str) and re.fullmatch('(edition:[a-z0-9][a-z0-9-]{1,95}|local:[a-f0-9]{32})',key),'Choose a catalog edition or reviewed local module.')
+ if key.startswith('local:'):
+  from . import local_modules
+  row=local_modules.read(agent,key.split(':',1)[1]);require(row['state']=='ready','Review the local module before provisioning.',409)
+  req=row['manifest']['manifest']['requirements']
+ else:
+  row=agent.repo.request('/v1/entry?'+urlencode({'id':key}));require(row.get('id')==key and row.get('type')=='edition','The repository returned a different edition.',502)
+  download=next((d for d in row.get('downloads',[]) if d.get('audience')=='server' and d.get('ready')),None)
+  require(download,'This edition is unavailable for provisioning.',409);req=download['requirements']
+ title=row.get('title');require(isinstance(title,str) and title.strip(),'This module has no catalog title.',502)
+ title=' '.join(''.join(c for c in title if ord(c)>=32 and ord(c)!=127).split())[:300]
+ require(title,'This module has no usable title.',502)
+ memory=req.get('memory_gib',4);require(type(memory) is int and 1<=memory<=1024,'Invalid module memory requirement.',502)
+ return {'edition':key,'title':title,'name':title[:64].strip(),'memory_gib':max(2,memory),'module':req.get('config',{}).get('module','')}
+
+
 def favorite_path(agent):
  from .access import ACTOR
  actor=ACTOR.get()

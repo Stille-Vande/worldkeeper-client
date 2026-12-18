@@ -43,3 +43,10 @@ CI uses read-only repository permissions, pinned action revisions, synthetic fix
 ## Community-content policy
 
 This repository implements provisioning, not automatic rewriting of original modules. Preserve original archives/resources and compiled scripts with SHA-256 provenance. Establish unmodified engine behavior first. Compiler diagnostics, old formats or deprecated declarations alone do not justify a repair. Any proposed repair needs reproducible defect evidence, authoritative API references, exact reversible changes, before/after checks and independently stated validation scopes. Relationships and chapter metadata need original author documentation. Do not submit community content without the author's applicable permission/license.
+
+Maintainers publish through `.github/release.json`: record the exact source commit,
+version and pre-release flag on main. The release workflow requires successful
+main-branch Client checks for that commit, builds its deterministic package, and
+never replaces existing release bytes. Promote the same candidate by changing
+only the pre-release flag after installation verification. Only this publication
+job has contents-write permission; pull-request checks remain read-only.

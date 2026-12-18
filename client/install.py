@@ -1,6 +1,6 @@
 """Idempotent local installer; only this installation's management services change."""
 import argparse,ipaddress,json,os,pathlib,re,secrets,shutil,socket,subprocess,sys,time,tarfile
-VERSION='0.7.2';SOURCE=pathlib.Path(__file__).resolve().parent
+VERSION='0.8.0';SOURCE=pathlib.Path(__file__).resolve().parent
 
 def run(*args):
  env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock')
@@ -57,7 +57,7 @@ def wait_console(url,certificate=None):
   time.sleep(.5)
  raise RuntimeError('The local console did not become ready; installation is being rolled back.')
 def main():
- p=argparse.ArgumentParser(description='Install Worldkeeper Linux hosting');p.add_argument('--prefix',default='/opt/worldkeeper');p.add_argument('--listen');p.add_argument('--hostname',help='Optional DNS name used to reach this host');p.add_argument('--port',type=int);p.add_argument('--prepared-images',action='store_true',help=argparse.SUPPRESS);args=p.parse_args()
+ p=argparse.ArgumentParser(description='Install Worldkeeper Linux hosting');p.add_argument('--prefix',default='/opt/worldkeeper');p.add_argument('--listen');p.add_argument('--hostname',help='Optional DNS name used to reach this host');p.add_argument('--port',type=int);p.add_argument('--maintenance-lock-fd',type=int,help=argparse.SUPPRESS);p.add_argument('--prepared-images',action='store_true',help=argparse.SUPPRESS);args=p.parse_args()
  if os.geteuid()!=0:raise SystemExit('Run this installer with sudo.')
  if sys.platform!='linux' or os.uname().machine not in ('x86_64','amd64'):raise SystemExit('This release requires Linux x86-64.')
  root=pathlib.Path(args.prefix)
@@ -78,20 +78,25 @@ def main():
  for name in run('docker','ps','--filter','label=worldkeeper.installation='+install_id,'--filter','label=worldkeeper.world','--format','{{.Names}}').splitlines():
   bindings=json.loads(run('docker','inspect','--format','{{json .HostConfig.PortBindings}}',name)) or {}
   if any(k!='5121/udp' or any(b['HostPort']!='5121' for b in v) for k,v in bindings.items()):raise SystemExit('Stop existing game servers before upgrading to the single-port client. Their files and databases will be retained.')
- root.mkdir(parents=True,exist_ok=True);data=root/'data';auth=root/'auth';runpath=root/'run';release=root/'releases'/VERSION
+ root.mkdir(parents=True,exist_ok=True)
+ from maintenance_lock import acquire
+ maintenance_fd=acquire(root,args.maintenance_lock_fd)
+ data=root/'data';auth=root/'auth';runpath=root/'run';release=root/'releases'/VERSION
  for child in (data,auth,runpath,root/'releases',release,existing,auth/'admin.key',auth/'web.json',root/'compose.json',root/'access.txt'):
   if child.is_symlink():raise SystemExit('Installation paths must not be symbolic links.')
  for folder in (data,auth,runpath):folder.mkdir(exist_ok=True);folder.chmod(0o700);os.chown(folder,1000,1000)
  if SOURCE!=release:
   if release.exists():shutil.rmtree(release)
   release.parent.mkdir(exist_ok=True);shutil.copytree(SOURCE,release,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
- image='worldkeeper-client:'+VERSION;engine='worldkeeper-engine:'+VERSION;database_image='worldkeeper-database:'+VERSION;nwsync_image='worldkeeper-nwsync:'+VERSION;edge_image='worldkeeper-edge:'+VERSION
+ image='worldkeeper-client:'+VERSION;engine='worldkeeper-engine:'+VERSION;database_image='worldkeeper-database:'+VERSION;nwsync_image='worldkeeper-nwsync:'+VERSION;edge_image='worldkeeper-edge:'+VERSION;updater_image='worldkeeper-updater:'+VERSION
  if not args.prepared_images:
   subprocess.run(['docker','build','--pull','--no-cache','-t',image,str(release)],check=True,env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock'))
   subprocess.run(['docker','build','--pull','--no-cache','-t',engine,str(release/'runtime')],check=True,env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock'))
   subprocess.run(['docker','build','--pull','--no-cache','-t',database_image,str(release/'database')],check=True,env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock'))
   subprocess.run(['docker','build','--pull','--no-cache','-t',nwsync_image,str(release/'nwsync')],check=True,env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock'))
   subprocess.run(['docker','build','--pull','--no-cache','-t',edge_image,str(release/'edge')],check=True,env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock'))
+  subprocess.run(['docker','build','--pull','--no-cache','-f',str(release/'updater/Dockerfile'),'-t',updater_image,str(release)],check=True,env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock'))
+ updater_id=run('docker','image','inspect','--format','{{.Id}}',updater_image)
  nwsync_id=run('docker','image','inspect','--format','{{.Id}}',nwsync_image);edge_id=run('docker','image','inspect','--format','{{.Id}}',edge_image)
  database_id=run('docker','image','inspect','--format','{{.Id}}',database_image)
  engine_id=run('docker','image','inspect','--format','{{.Id}}',engine);console_id=run('docker','image','inspect','--format','{{.Id}}',image)
@@ -109,7 +114,7 @@ def main():
  if not (edge/'certificate.pem').exists():
   run('docker','run','--rm','--network','none','--cap-drop','ALL','--security-opt','no-new-privileges','--user','1000:1000','--entrypoint','openssl','-v',str(edge)+':/edge:rw',edge_id,'req','-x509','-newkey','rsa:3072','-sha256','-nodes','-days','365','-keyout','/edge/private-key.pem','-out','/edge/certificate.pem','-subj','/CN=Worldkeeper local host','-addext','basicConstraints=critical,CA:FALSE','-addext','keyUsage=critical,digitalSignature,keyEncipherment','-addext','extendedKeyUsage=serverAuth','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'+(',IP:'+args.listen if args.listen!='127.0.0.1' else '')+(',DNS:'+args.hostname if args.hostname else ''))
  for file in (edge/'certificate.pem',edge/'private-key.pem'):file.chmod(0o600)
- cfg={'version':VERSION,'id':install_id,'host_data':str(data),'engine_image':engine_id,'database_image':database_id,'nwsync_image':nwsync_id,'edge_image':edge_id,'console_port':args.port,'single_game_port':True,'console_listen':args.listen,'console_hostname':args.hostname,'nwsync_origin':'' if address.is_loopback else 'http://'+(args.hostname or args.listen)+':'+str(args.port),'state_backend':'mariadb','network':network};write(existing,cfg,uid=1000)
+ cfg={'version':VERSION,'id':install_id,'host_data':str(data),'engine_image':engine_id,'database_image':database_id,'nwsync_image':nwsync_id,'edge_image':edge_id,'updater_image':updater_id,'console_port':args.port,'single_game_port':True,'console_listen':args.listen,'console_hostname':args.hostname,'nwsync_origin':'' if address.is_loopback else 'http://'+(args.hostname or args.listen)+':'+str(args.port),'state_backend':'mariadb','network':network};write(existing,cfg,uid=1000)
  key=auth/'admin.key'
  if not key.exists():write(key,secrets.token_urlsafe(32)+'\n',uid=1000)
  web={'hosts':list(dict.fromkeys(['localhost','127.0.0.1',args.listen]+([args.hostname] if args.hostname else []))),'port':args.port};write(auth/'web.json',web,uid=1000)

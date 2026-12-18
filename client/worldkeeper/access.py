@@ -11,7 +11,7 @@ PERMISSIONS={
  'world.archive':'Archive and restore assigned servers','world.delete':'Permanently delete assigned servers','host.provision':'Provision new servers',
  'host.imports':'Import, review and remove local module packages','host.downloads':'Manage the download cache',
  'host.databases':'View database service/usage and initialize it','host.users':'Manage users and access rights','history.read':'Read permitted administration activity',
- 'host.updates':'Check client updates','host.security':'Manage encryption and certificates'}
+ 'host.update_install':'Install client updates (host-administrator authority)','host.updates':'Check client updates','host.security':'Manage encryption and certificates'}
 ROLES={'viewer':['world.read'],'operator':['world.read','world.control','world.settings','world.players','world.backups','history.read'],'administrator':list(PERMISSIONS)}
 WORLD_ACTIONS={'nwsync_status':'world.read','nwsync_settings':'world.settings','nwsync_build':'world.settings','details':'world.read','logs':'world.read','native_settings':'world.read','settings_history':'world.read','players':'world.read','backups':'world.read','player_download':'world.read',
  **{k:'world.control' for k in ('start','stop','restart')},**{k:'world.settings' for k in ('settings','reset_settings','settings_preview','settings_apply','allocation','chapter')},
@@ -19,7 +19,7 @@ WORLD_ACTIONS={'nwsync_status':'world.read','nwsync_settings':'world.settings','
  **{k:'world.backups' for k in ('backup_create','backup_restore','backup_delete')},**{k:'world.archive' for k in ('archive','restore_preview','restore')},'delete_instance':'world.delete'}
 HOST_ACTIONS={'encryption_status':'host.security','encryption_save':'host.security',**{k:'host.provision' for k in ('plan','provision','retry')},**{k:'host.imports' for k in ('local_list','local_detail','local_create','local_upload_begin','local_scan','local_finalize','local_remove','local_favorite','local_drop_upload','local_upload')},
  **{k:'host.downloads' for k in ('downloads','cache_prune')},**{k:'host.databases' for k in ('database_status','database_initialize')},
- **{k:'host.users' for k in ('users','user_save','user_revoke_sessions','management_status')},'updates':'host.updates','history':'history.read'}
+ **{k:'host.users' for k in ('users','user_save','user_revoke_sessions','management_status')},'update_install':'host.update_install','update_status':'host.updates','updates':'host.updates','history':'history.read'}
 OPEN_ACTIONS={'overview','favorites','favorite','password_change'}
 HOST_ACTIONS.update({k:'host.transfers' for k in ('transfer_list','transfer_status','transfer_export','transfer_download','transfer_begin','transfer_upload','transfer_review','transfer_import','transfer_remove')})
 def digest(v):return hashlib.sha256(v.encode()).hexdigest()

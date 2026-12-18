@@ -6,11 +6,20 @@ one active game uses UDP. Multiple modules can remain installed, but stop the
 active world before starting another. Stopped instances retain their files and
 planned allocation; resources are rechecked at Start.
 
-Download `https://client.dungeon-master.ai/install.py`, inspect it, and run it with
-`sudo python3 install.py`. The installer requires administrative access to create its
-private data directories and Docker resources. It does not install Docker, change
-the firewall, or modify existing containers. Follow the Docker documentation for
-your distribution if prerequisites are missing.
+Install Git, Python 3.9 or newer, Docker Engine and the Compose plugin first, then
+clone and inspect the client source:
+
+```sh
+git clone https://github.com/Stille-Vande/worldkeeper-client.git
+cd worldkeeper-client
+sudo python3 install.py
+```
+
+The checkout's root installer runs its bundled `client/install.py`. Administrative
+access is required to create private installation directories and Docker resources.
+It does not install Docker, change the firewall, or modify unrelated containers.
+Worldkeeper code is GPL-3.0-only; community content and upstream dependencies retain
+their own licenses. LICENSE and third-party notices are included in installed releases.
 
 The default console bind is `127.0.0.1:5121`. For a headless machine use an SSH
 forward (`ssh -L 5121:127.0.0.1:5121 user@host`) or explicitly set a trusted LAN
@@ -89,13 +98,43 @@ stopped; each restore retains a pre-restore copy. MariaDB requires its own datab
 backup; it is not included in these progress snapshots. Built-in local snapshots are limited to 2 GiB/20,000 files
 and 50 snapshots per instance.
 
-Client & updates checks the official release endpoint and shows installed/latest
-versions, release notes, last successful check and copyable upgrade commands.
-It does not automatically install updates. The installer preserves existing
-listen-address/port settings when those options are omitted, along with worlds,
-credentials, favorites and game-container state.
-Version 0.5 fixes the client port at 5121. Stop older game containers using other
-ports before upgrading; the installer refuses to interrupt them automatically.
+## Updates from the console (0.8.0)
+
+Use **Client & updates → Check for updates → Review update → Install update**.
+Initial installation uses Git; subsequent updates use published GitHub release
+packages, not a checkout of the development branch. Update installation has a
+separate `host.update_install` permission, included for local administrators.
+Read-only update access does not grant software-installation authority.
+
+Stop every world and finish provisioning, transfers and imports first. Updates
+require at least 8 GiB free for builds, plus the size of the managed database and
+2 GiB reserve for its recovery snapshot. Release metadata and archives use HTTPS;
+redirects are restricted to GitHub's repository/asset hosts. The updater verifies
+SHA-256, byte length, archive paths and the selected version before execution.
+Checksums share the release publisher's trust boundary; independent cryptographic
+release signing is not implemented.
+
+A temporary installation-scoped updater container builds the release images while
+management remains available. It then pauses management and MariaDB, snapshots
+configuration/authentication/TLS files and the complete local database, applies
+the images, and checks worker and pinned local HTTPS health. Progress reconnects
+when the console returns. Worlds, users, settings and saves are retained; games
+remain stopped. Concurrent installations/removal and conflicting console actions
+are blocked during the operation.
+
+If application fails after the snapshot, the updater attempts to restore the
+previous configuration, database and management images. If it cannot verify
+recovery, the UI blocks mutations and requires a host administrator. Private logs
+and snapshots remain under the installation's `data/client-updates/` and
+`backups/client-update-*` directories. Do not publish them: snapshots contain
+credentials and player data. Retain separate world backups; the update snapshot
+covers management/database state, not a second copy of every world file.
+
+The temporary updater has root filesystem capabilities, Docker-socket access,
+a mount of this installation and host networking for loopback health checks. It
+publishes no port and runs no listener. Like the worker, it has effective host
+administrator authority. Its stopped container is retained for diagnosis and
+is included in normal uninstallation. New installations build six images.
 
 ## Export, import and complete removal (0.7.0)
 
@@ -122,10 +161,10 @@ are never silently omitted. No raw SQL scripts from uploaded archives are execut
 Database restoration uses a newly created, restricted world account/schema.
 
 To remove the installation, stop worlds and wait for active jobs first. Keep the
-management services running so the script can export. Download/inspect the script:
+management services running so the script can export. Run the removal script from your Git checkout:
 
 ```sh
-wget -O uninstall.py https://client.dungeon-master.ai/uninstall.py
+cd worldkeeper-client
 sudo python3 uninstall.py
 ```
 
@@ -248,8 +287,8 @@ certificate, so a public-name certificate does not fail a loopback health check.
 ## Network and trust disclosure
 
 The stack comprises the edge gateway (TCP 5121), internal web console, private
-worker, one networkless MariaDB, per-world game containers (UDP 5121), and temporary
-networkless NWSync builders. Database socket relays are worker processes, not
+worker, one networkless MariaDB, per-world game containers (UDP 5121), temporary
+networkless NWSync builders, and the short-lived updater described above. Database socket relays are worker processes, not
 extra containers. Full purposes, mounts, ports and review limitations are published
 at https://client.dungeon-master.ai/#technical-details.
 
@@ -259,7 +298,7 @@ host/origin checks, session authorization and container restrictions reduce risk
 they are not a guarantee against host compromise.
 
 Public catalogs, manifests and files use the central web/API service; update
-checks use the client release service. Installing/upgrading also downloads
+checks and packages use GitHub releases. Installing/upgrading also downloads
 container images and OS/Python packages. Games may contact public game services.
 The worker/game networks do not have a destination allowlist or enforced outbound
 firewall. Local accounts, credentials, private modules and saves are not uploaded
@@ -278,7 +317,7 @@ local certificate; verify its fingerprint or install a certificate you trust.
 Existing explicit encryption choices are retained. NWSync remains disabled until
 you enable it, and has its own independent HTTPS policy.
 
-Updates rebuild all five images with fresh OS packages. When the managed database
+Updates rebuild all six images with fresh OS packages. When the managed database
 image changes within the same MariaDB release series, stop all local games first.
 The installer pauses management, stops the database, takes a private offline copy
 under `backups/database-*`, and replaces only this installation's database

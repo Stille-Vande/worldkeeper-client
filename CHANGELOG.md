@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — console-managed updates
+
+Initial installation now uses a Git clone and the root Python installer. Client & updates can review and install a published GitHub release with a separate permission, bounded checksum-verified downloads, live progress, management/database recovery snapshots and rollback attempts. Active worlds/jobs prevent updating; failed recovery blocks further mutations. Uninstall.py remains the export-and-remove path and shares the maintenance lock. Source/license links and installed license notices are included.
+
+No community resources or original save formats are modified.
+
 ## 0.7.2 — initial public source release
 
 Publishes the existing Worldkeeper client source under GPL-3.0-only, with portable unit/browser fixtures, continuous integration, installation documentation and a private vulnerability-reporting policy.

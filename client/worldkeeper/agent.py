@@ -5,9 +5,9 @@ from urllib.parse import urlencode
 from .common import json_paths,remove_json,json_exists,json_mtime,purge_json,Fault,require,atomic_json,read_json,ident,safe,checksum
 from .docker_api import Docker
 from .downloads import Repository,validate_manifest
-from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers
+from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs
 
-VERSION='0.7.2';LABEL='worldkeeper.installation'
+VERSION='0.8.0';LABEL='worldkeeper.installation'
 CPU_SLEEP='server.tweaks.power-saving.clients-required-to-disable'
 BASELINE={CPU_SLEEP:255,'server.tweaks.use-threaded-timers':False,'server.tweaks.2da-engine-cache-size':1000,'server.tweaks.2da-user-cache-size':1000,'server.vault.backup-server-characters':True,'server.autosave.enabled':False,'server.autosave.interval':0,'taskmanager.threadpool.max-size':2}
 CORE={'max_players':(1,96),'pvp':(0,2),'difficulty':(1,4),'min_level':(1,40),'max_level':(1,40)}
@@ -250,9 +250,12 @@ class Agent:
     _,actor=access.session(self,token);access.check(self,actor,action,data)
    value=updates.check(self,VERSION,data.get('force') in (True,'true','1'))
    with self.lock:
+    value.update(update_jobs.status(self));value['blockers']=update_jobs.blockers(self)
+   with self.lock:
     _,actor=access.session(self,token);access.check(self,actor,action,data)
     return access.filter_result(self,actor,action,value)
   with self.lock:
+   update_jobs.guard(self,action)
    if action in ('auth_status','auth_setup_start','auth_setup','auth_session','auth_logout','auth_login'):return access.authenticate(self,action,data,token)
    _,actor=access.session(self,token);access.check(self,actor,action,data);context=access.ACTOR.set(actor)
    try:
@@ -264,8 +267,12 @@ class Agent:
     return access.filter_result(self,actor,action,self.dispatch(action,data))
    finally:access.ACTOR.reset(context)
  def authorize_stream(self,action,data,token):
+  update_jobs.guard(self,action)
   _,actor=access.session(self,token);access.check(self,actor,action,data);return actor
  def dispatch(self,action,data):
+  update_jobs.guard(self,action)
+  if action=='update_status':return update_jobs.status(self)
+  if action=='update_install':return update_jobs.begin(self,data)
   if getattr(self,'transfer_active',False):
    require(action in ('overview','transfer_list','transfer_status','details','logs','history','favorites','database_status','nwsync_status','native_settings','settings_history','players','backups','downloads','local_list','local_detail','encryption_status'),'Wait for the world transfer to finish.',409)
   if action.startswith('transfer_'):return transfers.dispatch(self,action,data)
@@ -370,6 +377,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     require(self.connection.family==socket.AF_UNIX and struct.unpack('3i',self.connection.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))[1]==0,'Host administrator required.',403)
     require(0<length<=1024,'Invalid maintenance request.');data=json.loads(self.rfile.read(length))
     with self.server.agent.lock:
+     update_jobs.guard(self.server.agent,'removal')
      if data.get('action')=='export_all':
       lease=data.get('lease');require(isinstance(lease,str) and re.fullmatch('[a-f0-9]{32}',lease),'Invalid maintenance lease.')
       require(not getattr(self.server.agent,'maintenance_mode',False),'Another removal session is active. Finish it or restart the management worker.',409)

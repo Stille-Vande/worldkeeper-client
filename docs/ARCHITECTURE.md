@@ -9,6 +9,7 @@ Worldkeeper is a local Linux/Docker control plane with a separately hosted publi
 | Worker/agent | Provisioning, lifecycle, local library, updates, exports and database coordination | Docker socket and installation data; effective host-administrator authority |
 | MariaDB | Local users, permissions, management metadata and optional per-world schemas | No network or TCP listener; restricted Unix-socket accounts |
 | Game (per world) | NWN:EE/NWNX runtime and that world's mutable files | Active game uses UDP 5121; no Docker socket; restricted mounts/resources |
+| Temporary updater | Applies an approved published release and manages recovery snapshots | Root filesystem capabilities, Docker socket, this installation directory and host networking for health checks; no listener or published port |
 | Temporary NWSync builder | Builds player resources from declared HAK/TLK dependencies | Network disabled; resource limits; no Docker socket |
 
 Per-world database socket relays are worker processes, not additional containers. Each local world has a restricted database account/schema and socket; it cannot administer other schemas. A Docker administrator or compromise of the management worker remains outside this isolation boundary.
@@ -22,7 +23,7 @@ Export ZIPs include world data and credentials and are not encrypted. Keep them 
 ## Network connections
 
 - Browser: local administration, plus the public catalog frames used for browsing modules.
-- Worker: catalog API, manifests, dependency files and the official update service.
+- Worker: catalog API, manifests, dependency files and the GitHub release service.
 - Installation/update: image registries and OS/Python package sources used by Docker builds.
 - Game: public game services and any behavior implemented by the selected module/plugins.
 - NWSync: public player-resource downloads only when explicitly enabled; off by default.
@@ -32,3 +33,5 @@ The stack does not enforce a destination allowlist for outbound traffic. Publish
 ## Validation boundaries
 
 Unit/browser tests verify client behavior with owned synthetic fixtures. They do not prove successful engine startup, player entry or gameplay in every module. Checksums verify that received bytes match a manifest, not that those bytes are harmless or functionally compatible. Original content, source documentation and independent validation status must remain visible when preparing editions.
+
+See the [update process and recovery limits](../client/README.md#updates-from-the-console-080) before applying a release. Update metadata remains in local files so progress survives database maintenance.

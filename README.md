@@ -11,7 +11,7 @@ An automated, containerized NWN:EE adventure and persistent world provisioning c
 - Manage server settings, allocation, players, saves, archives, exports and imports from a local web console.
 - Use local usernames, passwords and per-user permissions, stored in a private MariaDB.
 - Run one active world on UDP 5121. Administration and optional NWSync share TCP 5121.
-- Check for client updates without automatically installing them.
+- Review and install published client updates from the local console, with progress and recovery snapshots.
 
 Original community resources are the default. Provisioning readiness is not a claim of full NWN:EE gameplay compatibility. Startup, player entry, static analysis, repair verification and gameplay require separate evidence. Any future compatibility repair must be a separate, optional, documented edition.
 
@@ -20,20 +20,21 @@ Original community resources are the default. Provisioning readiness is not a cl
 Requires Linux **x86-64**, Python 3.9 or newer, Docker Engine and the Docker Compose plugin. The installer does not install Docker or change your firewall.
 
 ```sh
-wget -O install.py https://client.dungeon-master.ai/install.py
-# Read install.py before running it with administrative privileges.
+git clone https://github.com/Stille-Vande/worldkeeper-client.git
+cd worldkeeper-client
+# Review the source before running the installer with administrative privileges.
 sudo python3 install.py
 ```
 
 By default, open **https://127.0.0.1:5121** on the host. The installation generates a local certificate; verify/trust it or install your own certificate. Use the one-time key in `/opt/worldkeeper/access.txt` to create your local administrator account. Subsequent sign-ins use your local username and password. Public module downloads need no account.
 
-For LAN/headless access, encryption, NWSync, upgrades and removal, follow the [administration manual](client/README.md). NWSync is disabled by default. Your own modules, credentials and saves stay local.
+After setup, update through **Client & updates**. Remove the installation with **uninstall.py**, which offers exports and a recovery backup. For LAN/headless access, encryption, NWSync and recovery, follow the [administration manual](client/README.md). NWSync is disabled by default. Your own modules, credentials and saves stay local.
 
-To install the source in this checkout after reviewing it, run `sudo python3 client/install.py`. The root `install.py` instead downloads the latest official release. Installation builds Docker images and needs Internet access.
+The root `install.py` installs the bundled source in this checkout. UI updates download only published releases from this repository and verify their checksums. Installation/update builds Docker images and needs Internet access. Stop worlds and finish other jobs before updating.
 
 ## Understand the trust boundary
 
-The management worker controls Docker and therefore has effective host-administrator privileges. Only that worker receives the Docker socket. Game, database, console and NWSync containers do not.
+The management worker controls Docker and therefore has effective host-administrator privileges. The worker and the temporary update helper receive the Docker socket. Game, database, console and NWSync containers do not.
 
 The stack publishes only TCP/UDP 5121, but it is **not offline or outbound-network isolated**. Catalogs, downloads, updates, image/package builds and game services need external connections. See [architecture and network behavior](docs/ARCHITECTURE.md), the [manual](client/README.md#network-and-trust-disclosure), and [security reporting](SECURITY.md).
 

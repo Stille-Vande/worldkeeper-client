@@ -27,14 +27,14 @@ Browser installation may require OS package privileges. Browser tests save only 
 ## Structure
 
 - `client/`: installable payload, Dockerfiles, worker, console and game/NWSync support.
-- `install.py`: latest-release bootstrap; `client/install.py`: installer for the checked-out source.
+- `install.py`: checkout entry point; `client/install.py`: installation implementation.
 - `uninstall.py`: standalone export-and-remove tool, also included in the client payload.
 - `tests/`: isolated unit and browser fixtures. The GFF helper generates owned test resources.
 - `scripts/`: local test and release-packaging tools.
 
 ## Release preparation
 
-Use `python scripts/build_release.py` to create a source payload and `SHA256SUMS` under ignored `dist/`. Packaging includes this repository's license and third-party notices. Review version changes in `client/install.py` and test the candidate before publishing a new tag; never replace an existing release with different bytes under the same version.
+Use `python scripts/build_release.py` to create a source payload, `release.json` and `SHA256SUMS` under ignored `dist/`. Packaging includes this repository's license and third-party notices. Review version changes in `client/install.py` and test the candidate before publishing a new tag; never replace an existing release with different bytes under the same version.
 
 The initial GitHub source release corresponds to deployed client 0.7.2. Its `client/` files are byte-for-byte identical to that original release. Additional repository documentation, licensing and portable test wrappers do not change the running client. Repackaging with license notices produces a distinct archive; it must not overwrite the previously distributed 0.7.2 archive.
 

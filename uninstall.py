@@ -4,7 +4,7 @@ import argparse,hashlib,http.client,json,os,pwd,re,secrets,shutil,socket,stat,su
 from pathlib import Path
 
 LABEL='worldkeeper.installation'
-IMAGE=re.compile(r'worldkeeper-(?:client|engine|database|nwsync|edge):[0-9]+\.[0-9]+\.[0-9]+')
+IMAGE=re.compile(r'worldkeeper-(?:client|engine|database|nwsync|edge|updater):[0-9]+\.[0-9]+\.[0-9]+')
 
 def require(value,message):
  if not value:raise RuntimeError(message)
@@ -125,11 +125,16 @@ def main(argv=None):
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--prefix',default='/opt/worldkeeper');parser.add_argument('--backup-dir',help='Parent directory for a new private backup folder');parser.add_argument('--preview',action='store_true',help='Only list the installation resources; change nothing');args=parser.parse_args(argv)
  require(os.geteuid()==0 and sys.platform=='linux','Run with sudo on the Linux host where Worldkeeper is installed.')
  os.umask(0o077);root,cfg=installation(args.prefix)
+ import fcntl
+ lock_fd=os.open(root/'.maintenance.lock',os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+ try:fcntl.flock(lock_fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+ except BlockingIOError:os.close(lock_fd);raise RuntimeError('Wait for the active client update or installer to finish.') from None
  try:return remove_installation(root,cfg,args)
  finally:
   if root.exists() and cfg.get('_maintenance_lease'):
    try:maintenance(root,{'action':'cancel','lease':cfg['_maintenance_lease']})
    except Exception:pass
+  os.close(lock_fd)
 
 def remove_installation(root,cfg,args):
  containers,networks,images=inventory(root,cfg)

@@ -12,7 +12,7 @@ MODULES = (
     'hosting_client', 'client_access', 'client_admin', 'client_installer',
     'client_local_auth', 'client_local_modules', 'client_managed_database',
     'client_migration', 'client_nwsync', 'client_security', 'client_transfers',
-    'python_installer',
+    'client_updates',
 )
 suite = unittest.TestSuite()
 seen = set()

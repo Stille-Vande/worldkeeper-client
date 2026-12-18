@@ -1,6 +1,30 @@
 'use strict';
 (()=>{
- const menu=document.getElementById('menu-toggle');if(menu){menu.onclick=()=>{const open=document.body.classList.toggle('nav-open');menu.setAttribute('aria-expanded',String(open));};document.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('a,button')){document.body.classList.remove('nav-open');menu.setAttribute('aria-expanded','false');}});}
+ const menu=document.getElementById('menu-toggle'),nav=document.getElementById('client-nav'),backdrop=document.getElementById('nav-backdrop'),mobile=matchMedia('(max-width:760px)'),groups=[...nav.querySelectorAll('.nav-group')];
+ function drawer(open,restoreFocus=false){
+  open=!!open&&!!actor&&mobile.matches;document.body.classList.toggle('nav-open',open);menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Close navigation':'Open navigation');backdrop.hidden=!open;
+  if(open){const current=nav.querySelector('button.active'),target=[current,current?.closest('details')?.querySelector('summary'),...nav.querySelectorAll('summary,button')].find(e=>e&&!e.hidden&&e.getClientRects().length);target?.focus();}
+  else if(restoreFocus&&mobile.matches&&!menu.hidden)menu.focus();
+ }
+ menu.onclick=()=>drawer(!document.body.classList.contains('nav-open'));
+ backdrop.onclick=()=>drawer(false,true);mobile.addEventListener('change',()=>drawer(false));
+ document.addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('nav-open'))return;
+  if(e.key==='Escape'){e.preventDefault();drawer(false,true);}
+  else if(e.key==='Tab'){
+   const targets=[menu,...nav.querySelectorAll('summary,button')].filter(n=>!n.hidden&&n.getClientRects().length),first=targets[0],last=targets.at(-1);
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  }
+ });
+ function navigation(openCurrent=false){
+  const selected=view==='admin'?'servers':view;
+  for(const b of nav.querySelectorAll('[data-view]')){const current=b.dataset.view===selected;b.classList.toggle('active',current);if(current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+  for(const group of groups){
+   group.hidden=![...group.querySelectorAll('[data-view]')].some(b=>!b.hidden);const current=!!group.querySelector('[aria-current="page"]');group.classList.toggle('has-current',current);
+   if(group.hidden)group.open=false;else if(openCurrent)group.open=current;
+  }
+ }
  function appendAction(parent,button){const row=document.createElement('div');row.className='actions';row.append(button);parent.append(row);}
  const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};let csrf='',setupCsrf='',state=null,view='servers',busy=false,sort='name',jobQuery='',worldQuery='',worldPhase='active',favorites=[],catalogOrigin=null;
  let actor=null;
@@ -8,14 +32,16 @@
  const buttonRights={Start:'world.control',Stop:'world.control',Restart:'world.control','Restore server':'world.archive','Archive server':'world.archive','Permanently delete…':'world.delete','Delete permanently':'world.delete','Review allocation':'world.archive','Save game access':'world.credentials','Show current DM password':'world.credentials','Show database connection':'world.credentials','Configure MariaDB':'world.credentials','Save allocation':'world.settings','Use chapter':'world.settings','Review changes':'world.settings','Save settings':'world.settings','Restore template defaults':'world.settings',Default:'world.settings','Review restore':'world.settings','Save connected characters':'world.players',Broadcast:'world.players',Disconnect:'world.players','Create progress backup':'world.backups','Restore':'world.backups','Delete':'world.backups','Browse modules':'host.provision','Provision by edition ID':'host.provision','Add your module':'host.imports','Provision this module':'host.provision','Provision':'host.provision','Review deployment':'host.provision','Provision this server':'host.provision',Retry:'host.provision'};
  function can(permission){return !!actor?.permissions?.includes(permission)||actor?.role==='owner';}
  function applyAccess(){
+  nav.hidden=!actor;menu.hidden=!actor;document.body.classList.toggle('signed-in',!!actor);if(!actor)drawer(false);
   for(const b of document.querySelectorAll('[data-view]'))b.hidden=!!navRights[b.dataset.view]&&!can(navRights[b.dataset.view]);
+  navigation();
   for(const b of document.querySelectorAll('#content button,#dialog-body button')){const right=b.dataset.permission||buttonRights[b.textContent];if(right)b.hidden=!can(right);}
   for(const input of document.querySelectorAll('[data-setting]'))if(!can('world.settings'))input.disabled=true;
  }
  new MutationObserver(applyAccess).observe(document.getElementById('content'),{childList:true,subtree:true});
  new MutationObserver(applyAccess).observe(document.getElementById('dialog-body'),{childList:true,subtree:true});
  const origins=new Set(['worlds','adventures'].map(s=>'https://'+s+'.dungeon-master.ai'));
- async function api(action,data){const r=await fetch('/api/'+action,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':action==='setup'?setupCsrf:csrf},body:JSON.stringify(data)});const v=await r.json();if(!r.ok){if((r.status===401||r.status===403)&&['overview','session'].includes(action)&&csrf){csrf='';actor=null;$('workspace').hidden=true;$('unlock').hidden=false;$('signin').hidden=false;$('lock').hidden=true;$('identity').hidden=true;$('account').hidden=true;showLogin().catch(error);$('content').replaceChildren();$('dialog').close();}throw Error(v.error||'Request failed');}return v;}
+ async function api(action,data){const r=await fetch('/api/'+action,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':action==='setup'?setupCsrf:csrf},body:JSON.stringify(data)});const v=await r.json();if(!r.ok){if((r.status===401||r.status===403)&&['overview','session'].includes(action)&&csrf){csrf='';actor=null;applyAccess();$('workspace').hidden=true;$('unlock').hidden=false;$('signin').hidden=false;$('lock').hidden=true;$('identity').hidden=true;$('account').hidden=true;showLogin().catch(error);$('content').replaceChildren();$('dialog').close();}throw Error(v.error||'Request failed');}return v;}
  function error(e){$('error').textContent=e.message||String(e);}
  function dialog(title){$('dialog-title').textContent=title;$('dialog-body').replaceChildren();if(!$('dialog').open)$('dialog').showModal();return $('dialog-body');}
  $('close').onclick=()=>$('dialog').close();
@@ -32,7 +58,7 @@
   const worlds=state.worlds.filter(w=>(worldPhase==='all'||(worldPhase==='archived')===(w.phase==='archived'))&&(w.name+' '+w.config.module).toLowerCase().includes(worldQuery.toLowerCase())).sort((a,b)=>typeof a[sort]==='number'?a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort])));
   for(const w of worlds){const tr=el('tr'),name=el('td');name.append(el('strong',w.name),el('small',w.config.module||w.phase));tr.append(name,el('td',w.phase==='ready'?w.state:w.phase),el('td',String(w.port)),el('td',`${w.memory_gib} GiB · CPUs ${w.cpus.join(', ')}`));const td=el('td'),button=el('button','Manage');button.onclick=()=>manage(w);td.append(button);tr.append(td);body.append(tr);}table.append(body);wrap.append(table);box.append(wrap);if(focusedId==='world-search'){search.focus();search.setSelectionRange(selection,selection);}
  }
- function selectView(name){window.WorldTransfers?.leave();if(navRights[name]&&!can(navRights[name]))return false;if(view==='local'&&window.WorldLocal?.dirty()&&!confirm('Discard file-placement changes?'))return false;window.WorldLocal?.leave();if(view==='admin'&&window.WorldAdmin?.dirty()&&!confirm('Discard unsaved settings?'))return false;window.WorldAdmin?.leave();window.WorldUpdates?.leave();view=name;$('error').textContent='';$('title').textContent=({servers:'My servers',jobs:'Provisioning',worlds:'Persistent worlds',adventures:'Adventures',favorites:'Favorites',downloads:'Downloads',history:'Activity',updates:'Client & updates',admin:'Server administration',databases:'Private databases',users:'Users & access',security:'Encryption'})[name]||'My modules';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));const remote=['worlds','adventures'].includes(name);$('catalog').hidden=!remote;$('content').hidden=remote;if(remote)$('catalog').src='https://'+name+'.dungeon-master.ai/?'+new URLSearchParams({parent_origin:location.origin});else if(['servers','jobs'].includes(name)&&state)render();else if(name==='transfers')window.WorldTransfers?.page();else if(name==='local')window.WorldLocal?.page();else if(name==='users')window.WorldUsers?.page();else if(name==='security')window.WorldSecurity?.page();else if(name!=='admin')window.WorldAdmin?.page(name);return true;}
+ function selectView(name){window.WorldTransfers?.leave();if(navRights[name]&&!can(navRights[name]))return false;if(view==='local'&&window.WorldLocal?.dirty()&&!confirm('Discard file-placement changes?'))return false;window.WorldLocal?.leave();if(view==='admin'&&window.WorldAdmin?.dirty()&&!confirm('Discard unsaved settings?'))return false;window.WorldAdmin?.leave();window.WorldUpdates?.leave();view=name;$('error').textContent='';$('title').textContent=({servers:'My servers',jobs:'Provisioning',worlds:'Persistent worlds',adventures:'Adventures',favorites:'Favorites',downloads:'Downloads',history:'Activity',updates:'Client & updates',admin:'Server administration',databases:'Private databases',users:'Users & access',security:'Encryption'})[name]||'My modules';navigation(true);if(document.body.classList.contains('nav-open')){drawer(false);$('title').focus({preventScroll:true});}const remote=['worlds','adventures'].includes(name);$('catalog').hidden=!remote;$('content').hidden=remote;if(remote)$('catalog').src='https://'+name+'.dungeon-master.ai/?'+new URLSearchParams({parent_origin:location.origin});else if(['servers','jobs'].includes(name)&&state)render();else if(name==='transfers')window.WorldTransfers?.page();else if(name==='local')window.WorldLocal?.page();else if(name==='users')window.WorldUsers?.page();else if(name==='security')window.WorldSecurity?.page();else if(name!=='admin')window.WorldAdmin?.page(name);return true;}
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{if(actor&&csrf)selectView(b.dataset.view);};
  function sendFavorites(origin){const dest=origin||catalogOrigin||new URL($('catalog').src||location.href).origin;if(origins.has(dest)){catalogOrigin=dest;$('catalog').contentWindow?.postMessage({type:'worldkeeper:favorites',ids:favorites.map(r=>r.id)},dest);}}
  async function loadFavorites(){const v=await api('favorites');favorites=v.entries;sendFavorites();return favorites;}
@@ -56,7 +82,7 @@
   const status=await api('auth_status');$('unlock-form').hidden=!status.setup_required;$('login-form').hidden=status.setup_required;$('setup-form').hidden=true;
   $('auth-title').textContent=status.setup_required?'Set up your local administrator':'Sign in to your local host';$('auth-intro').textContent=status.setup_required?'Enter the installation access key, then choose your administrator username and password.':'Use your local username and password.';
  }
- function unlocked(value){setupCsrf='';csrf=value.csrf;actor=value.actor;applyAccess();$('signin').hidden=true;$('unlock').hidden=true;$('workspace').hidden=false;$('lock').hidden=false;$('account').hidden=false;$('error').textContent='';refresh();loadFavorites().catch(error);}
+ function unlocked(value){setupCsrf='';csrf=value.csrf;actor=value.actor;applyAccess();navigation(true);$('signin').hidden=true;$('unlock').hidden=true;$('workspace').hidden=false;$('lock').hidden=false;$('account').hidden=false;$('error').textContent='';refresh();loadFavorites().catch(error);}
  async function submitAuth(form,action,data,onSuccess){const button=form.querySelector('button');button.disabled=true;$('login-status').textContent='';try{const v=await api(action,data);form.reset();onSuccess(v);}catch(e){$('login-status').textContent=e.message;}finally{button.disabled=false;}}
  $('unlock-form').onsubmit=e=>{e.preventDefault();submitAuth(e.target,'unlock',{key:$('access-key').value},v=>{setupCsrf=v.csrf;$('unlock-form').hidden=true;$('setup-form').hidden=false;$('auth-intro').textContent='Create the first administrator. Future sign-ins use your local account.';$('setup-username').focus();});};
  $('setup-form').onsubmit=e=>{e.preventDefault();submitAuth(e.target,'setup',values(e.target),unlocked);};

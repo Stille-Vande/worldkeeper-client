@@ -1,3 +1,4 @@
+from browser_navigation import navigate
 """Browser coverage of the local administration workspace using isolated API fixtures."""
 import os,json,mimetypes,re
 from pathlib import Path
@@ -73,9 +74,9 @@ with sync_playwright() as playwright:
   page.get_by_role('button',name='Logs & activity',exact=True).click();page.get_by_text('Owned log <script>safe text</script>',exact=True).wait_for();assert page.locator('.engine-log script').count()==0
   page.get_by_role('button',name='Overview & access',exact=True).click();page.get_by_role('button',name='Archive server',exact=True).click();page.get_by_role('button',name='Restore server',exact=True).click();page.get_by_role('button',name='Review allocation').click();page.locator('#dialog').get_by_role('button',name='Restore server',exact=True).click();page.get_by_role('button',name='Archive server',exact=True).wait_for()
   page.get_by_role('button',name='Permanently delete…').click();delete=page.get_by_role('button',name='Delete permanently');assert delete.is_disabled();page.get_by_label('Type the exact server name').fill('wrong');assert delete.is_disabled();page.get_by_label('Type the exact server name').fill('Owned world');delete.click();page.get_by_text('Your host is ready.',exact=False).wait_for()
-  page.locator('[data-view=favorites]').click();page.get_by_role('searchbox',name='Search favorites').fill('Owned');page.get_by_text('Owned adventure',exact=True).wait_for();page.get_by_role('button',name='★',exact=True).click();page.get_by_text('Save favorites with the ☆',exact=False).wait_for()
-  page.locator('[data-view=downloads]').click();page.get_by_role('button',name='Remove unused downloads').click();expect(page.get_by_role('button',name='Remove unused downloads')).to_be_disabled()
-  page.locator('[data-view=updates]').click();page.get_by_text('An update is available.',exact=True).wait_for();page.get_by_role('button',name='Check for updates',exact=True).click();page.wait_for_timeout(200);assert any(a=='updates' and q.get('force')=='true' for a,q in calls)
+  navigate(page, 'favorites');page.get_by_role('searchbox',name='Search favorites').fill('Owned');page.get_by_text('Owned adventure',exact=True).wait_for();page.get_by_role('button',name='★',exact=True).click();page.get_by_text('Save favorites with the ☆',exact=False).wait_for()
+  navigate(page, 'downloads');page.get_by_role('button',name='Remove unused downloads').click();expect(page.get_by_role('button',name='Remove unused downloads')).to_be_disabled()
+  navigate(page, 'updates');page.get_by_text('An update is available.',exact=True).wait_for();page.get_by_role('button',name='Check for updates',exact=True).click();page.wait_for_timeout(200);assert any(a=='updates' and q.get('force')=='true' for a,q in calls)
   for width in (1440,390,320):
    page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(engine,width,'updates');page.screenshot(path=str(OUT/(engine+'-client-updates-'+str(width)+'.png')))
   assert not errors,errors

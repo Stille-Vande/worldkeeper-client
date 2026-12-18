@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+- Group navigation into My servers, Library, Operations and Administration, with one expandable group at a time.
+- Keep the current page highlighted, hide unavailable groups, and simplify setup by hiding navigation until sign-in.
+- Replace the mobile scrolling menu strip with a full-height drawer, keyboard dismissal and focus handling.
+
 ## 0.8.1
 
 - Correct extracted source directory and shell-script modes when updating from the private helper.

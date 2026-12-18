@@ -1,3 +1,4 @@
+from browser_navigation import navigate
 """Transfer UI coverage with isolated responses; never uses a live installation."""
 import os,json,mimetypes
 from pathlib import Path
@@ -30,7 +31,7 @@ with sync_playwright() as p:
    elif action=='transfer_remove':writes.append(action);rows[:]=[x for x in rows if x['id']!=r.request.post_data_json['id']];v={'ok':True}
    else:raise AssertionError(path)
    r.fulfill(json=v)
-  page.route('**/*',route);page.goto('https://localhost:5121/',wait_until='networkidle');page.locator('[data-view=transfers]').click();expect(page.get_by_role('heading',name='Export & import',exact=True)).to_be_visible()
+  page.route('**/*',route);page.goto('https://localhost:5121/',wait_until='networkidle');navigate(page, 'transfers');expect(page.get_by_role('heading',name='Export & import',exact=True)).to_be_visible()
   page.get_by_role('button',name='Export all worlds',exact=True).click();expect(page.get_by_role('link',name='Download ZIP',exact=True)).to_have_attribute('href','/api/transfer-download/'+'a'*32+'/owned-world.zip')
   page.get_by_role('button',name='Import world ZIP',exact=True).click();page.get_by_label('World export ZIP').set_input_files({'name':'world.zip','mimeType':'application/zip','buffer':b'fixture ZIP'});page.get_by_role('button',name='Upload and review',exact=True).click();page.get_by_role('button',name='Review import',exact=True).click();page.get_by_label('New server name').fill('Restored world');page.get_by_role('button',name='Import as archived server',exact=True).click();expect(page.get_by_role('button',name='Open imported world',exact=True)).to_be_visible()
   for width in (1440,390):

@@ -335,3 +335,7 @@ Detailed scan findings, operational evidence and individual exception reasons
 are retained privately for remediation. Unresolved upstream findings remain open,
 even when no distribution fix is available. Scanner results are evidence, not a
 guarantee that all code is safe.
+
+### Compact navigation (0.8.2)
+
+My servers stays directly accessible. Library contains the catalogs, your modules and favorites; Operations contains provisioning, downloads, export/import and activity; Administration contains databases, users, encryption and client updates. Groups expand one at a time and follow the current page. Pages and empty groups without access are hidden. On smaller screens, use the header menu; Escape or the backdrop closes it. Navigation stays hidden during initial setup and sign-in.

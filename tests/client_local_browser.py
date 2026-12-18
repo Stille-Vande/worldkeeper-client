@@ -1,3 +1,4 @@
+from browser_navigation import navigate
 """Owned browser flow for local uploads, offline provisioning and private DB UI."""
 import os,json,mimetypes,re
 from pathlib import Path
@@ -44,15 +45,15 @@ with sync_playwright() as p:
     elif action=='database_initialize':assert data['confirm'];db=True;value={'ok':True}
     else:raise AssertionError(action)
    r.fulfill(status=status,body=json.dumps(value),content_type='application/json')
-  page.route('**/*',route);page.goto('http://127.0.0.1:5121/');page.fill('#login-username','admin');page.fill('#login-password','owned fixture passphrase');page.locator('#login-form button').click();page.locator('[data-view=local]').click();page.get_by_role('button',name='Add your module',exact=True).click();page.get_by_label('Module title').fill('Owned local PW');page.get_by_role('button',name='Choose files',exact=True).click()
+  page.route('**/*',route);page.goto('http://127.0.0.1:5121/');page.fill('#login-username','admin');page.fill('#login-password','owned fixture passphrase');page.locator('#login-form button').click();navigate(page, 'local');page.get_by_role('button',name='Add your module',exact=True).click();page.get_by_label('Module title').fill('Owned local PW');page.get_by_role('button',name='Choose files',exact=True).click()
   page.get_by_label('Module and supporting files').set_input_files({'name':'owned.mod','mimeType':'application/octet-stream','buffer':b'x'*80000});page.get_by_role('heading',name='Review file placement').wait_for();assert sum(uploads)==80000 and len(uploads)>1
   assert not errors,errors
   page.locator('select[name=database]').select_option('mariadb');page.get_by_role('searchbox',name='Filter imported files').fill('owned')
   for width in (1440,390,320):
    page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(browser_name,width,'review');page.screenshot(path=str(OUT/(browser_name+'-local-review-'+str(width)+'.png')))
   page.set_viewport_size({'width':1440,'height':1000});page.get_by_role('button',name='Save local module',exact=True).click();page.get_by_role('button',name='Provision this module').click();page.get_by_role('button',name='Review deployment',exact=True).click();page.get_by_role('button',name='Provision this server').click();page.get_by_text('Prepared. Use Start when ready.',exact=False).wait_for();assert not any(a=='connect_start' for a,_ in writes)
-  page.locator('[data-view=local]').click();page.get_by_role('button',name='☆',exact=True).click();page.get_by_role('button',name='★',exact=True).wait_for();page.get_by_role('button',name='View',exact=True).click();page.get_by_role('button',name='Delete local import…').click();delete=page.get_by_role('button',name='Delete local import',exact=True);expect(delete).to_be_disabled();page.get_by_label('Type the exact module title').fill('Owned local PW');delete.click();page.get_by_text('No matching local modules.',exact=False).wait_for();assert overview['jobs']
-  page.locator('[data-view=databases]').click();page.get_by_role('button',name='Initialize private MariaDB').click();page.get_by_text('running · MariaDB 11.8.6',exact=True).wait_for();assert page.locator('[data-view=assets]').count()==0
+  navigate(page, 'local');page.get_by_role('button',name='☆',exact=True).click();page.get_by_role('button',name='★',exact=True).wait_for();page.get_by_role('button',name='View',exact=True).click();page.get_by_role('button',name='Delete local import…').click();delete=page.get_by_role('button',name='Delete local import',exact=True);expect(delete).to_be_disabled();page.get_by_label('Type the exact module title').fill('Owned local PW');delete.click();page.get_by_text('No matching local modules.',exact=False).wait_for();assert overview['jobs']
+  navigate(page, 'databases');page.get_by_role('button',name='Initialize private MariaDB').click();page.get_by_text('running · MariaDB 11.8.6',exact=True).wait_for();assert page.locator('[data-view=assets]').count()==0
   for width in (1440,390,320):
    page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(browser_name,width,'databases');page.screenshot(path=str(OUT/(browser_name+'-private-db-'+str(width)+'.png')))
   assert not errors,errors;results.append({'browser':browser_name,'chunked_upload_and_review':True,'offline_local_provisioning':True,'local_favorite_and_delete':True,'private_database_ui':True,'no_public_content_packs':True,'widths':[1440,390,320],'errors':errors});browser.close()

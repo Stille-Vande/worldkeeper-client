@@ -1,3 +1,4 @@
+from browser_navigation import navigate
 """Update approval, reconnect progress and installation permission in owned UI fixtures."""
 import json,mimetypes,os
 from pathlib import Path
@@ -30,7 +31,7 @@ with sync_playwright() as p:
      state['installed']='0.8.0';v={'active':False,'job':{'version':'0.8.0','state':'complete','message':'Updated. Worlds remain stopped.'}}
     else:raise AssertionError(action)
     r.fulfill(json=v)
-   page.route('**/*',route);page.goto('https://localhost:5121/');page.locator('[data-view=updates]').click();expect(page.get_by_role('link',name='GitHub source',exact=True)).to_have_attribute('href','https://github.com/Stille-Vande/worldkeeper-client')
+   page.route('**/*',route);page.goto('https://localhost:5121/');navigate(page, 'updates');expect(page.get_by_role('link',name='GitHub source',exact=True)).to_have_attribute('href','https://github.com/Stille-Vande/worldkeeper-client')
    if installer:
     expect(page.get_by_role('button',name='Review update',exact=True)).to_be_disabled();page.get_by_role('button',name='Check for updates',exact=True).click();page.get_by_role('button',name='Review update',exact=True).click();expect(page.get_by_text('Release SHA-256: '+'a'*64,exact=True)).to_be_visible();assert not writes
     page.get_by_role('button',name='Install update',exact=True).click();expect(page.get_by_text('Management services are restarting. Waiting to reconnect…',exact=True)).to_be_visible(timeout=10000);expect(page.get_by_text('Your client is up to date.',exact=True)).to_be_visible(timeout=10000);assert writes==['update_install']

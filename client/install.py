@@ -1,6 +1,6 @@
 """Idempotent local installer; only this installation's management services change."""
 import argparse,ipaddress,json,os,pathlib,re,secrets,shutil,socket,subprocess,sys,time,tarfile
-VERSION='0.8.0';SOURCE=pathlib.Path(__file__).resolve().parent
+VERSION='0.8.1';SOURCE=pathlib.Path(__file__).resolve().parent
 
 def run(*args):
  env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock')
@@ -49,7 +49,12 @@ def wait_console(url,certificate=None):
     tls=http.client.HTTPSConnection(target.hostname,target.port,timeout=3,context=context);tls.connect()
     if hashlib.sha256(tls.sock.getpeercert(binary_form=True)).digest()!=expected:raise OSError('HTTPS certificate pin differs')
     tls.request('GET','/api/session');response=tls.getresponse();code=response.status;response.read(16384)
-   if code==401:return
+   if code==401:
+    connection=tls or plain
+    for path,marker in (('/',b'Worldkeeper'),('/assets/client.js',b'Worldkeeper'),('/assets/updates.js',b'WorldUpdates')):
+     connection.request('GET',path);response=connection.getresponse();body=response.read(1024*1024)
+     if response.status!=200 or marker not in body:raise OSError('Console assets are not ready')
+    return
   except (OSError,http.client.HTTPException,ValueError):pass
   finally:
    if plain:plain.close()

@@ -84,6 +84,17 @@ class Updates(Client):
    with tarfile.open(p,'w:gz') as t:
     m=tarfile.TarInfo(name);m.size=1;t.addfile(m,io.BytesIO(b'x'))
    with self.assertRaises(ValueError):release_io.extract(p,self.root/('out'+str(i)))
+ def test_extraction_modes_are_safe_under_private_helper_umask(self):
+  archive=self.root/'source.tar.gz'
+  with tarfile.open(archive,'w:gz') as t:
+   for name in ('install.py','worldkeeper/static/updates.js','runtime/start.sh'):
+    m=tarfile.TarInfo('worldkeeper-client/'+name);m.size=1;t.addfile(m,io.BytesIO(b'x'))
+  previous=os.umask(0o077)
+  try:source=release_io.extract(archive,self.root/'extracted')
+  finally:os.umask(previous)
+  self.assertEqual((source/'worldkeeper/static').stat().st_mode&0o777,0o755)
+  self.assertEqual((source/'worldkeeper/static/updates.js').stat().st_mode&0o777,0o644)
+  self.assertEqual((source/'runtime/start.sh').stat().st_mode&0o777,0o755)
  def test_update_state_stays_outside_database_during_restart(self):
   from worldkeeper.state_store import managed_key
   self.assertFalse(managed_key('client-updates/current.json'))
@@ -121,6 +132,7 @@ class Recovery(unittest.TestCase):
   self.assertEqual((self.root/'data/managed-database/data/ibdata1').read_text(),'original database')
   self.assertEqual((self.u.backup/'failed-database/ibdata1').read_text(),'failed update database')
   self.assertEqual((self.root/'compose.json').read_text(),'old compose')
+  self.assertFalse(any(c[0]=='cp' and c[-1]==str(self.root) for c in self.calls))
   body=self.u.docker.call.call_args_list[0].args[2]
   self.assertEqual(body['Image'],self.u.old_db['Image']);self.assertEqual(body['HostConfig']['NetworkMode'],'none')
   self.assertEqual(self.calls[-1][0],'python')
@@ -138,5 +150,18 @@ class Recovery(unittest.TestCase):
   with patch('updater.runner.shutil.disk_usage',return_value=SimpleNamespace(free=1)):
    with self.assertRaises(RuntimeError):self.u.snapshot()
   self.assertFalse(self.u.changed);self.assertFalse(any(c[0]=='docker' for c in self.calls))
+class ConsoleHealth(unittest.TestCase):
+ def test_success_requires_page_and_assets_in_addition_to_authentication(self):
+  import importlib.util,http.client
+  spec=importlib.util.spec_from_file_location('owned_installer',Path(__file__).resolve().parents[1]/'client/install.py');installer=importlib.util.module_from_spec(spec);spec.loader.exec_module(installer)
+  for broken in (False,True):
+   replies=[(401,b'login'),(404 if broken else 200,b'Worldkeeper'),(200,b'Worldkeeper'),(200,b'WorldUpdates')]
+   connection=Mock();connection.getresponse.side_effect=[SimpleNamespace(status=status,read=lambda n,body=body:body) for status,body in replies]
+   with patch.object(http.client,'HTTPConnection',return_value=connection),patch.object(installer.time,'monotonic',side_effect=[0,0,31]),patch.object(installer.time,'sleep'):
+    if broken:
+     with self.assertRaises(RuntimeError):installer.wait_console('http://127.0.0.1:5121')
+    else:
+     installer.wait_console('http://127.0.0.1:5121')
+     self.assertEqual([c.args[1] for c in connection.request.call_args_list],['/api/session','/','/assets/client.js','/assets/updates.js'])
 if __name__=='__main__':unittest.main()
 

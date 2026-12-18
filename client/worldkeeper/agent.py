@@ -7,7 +7,7 @@ from .docker_api import Docker
 from .downloads import Repository,validate_manifest
 from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs
 
-VERSION='0.8.0';LABEL='worldkeeper.installation'
+VERSION='0.8.1';LABEL='worldkeeper.installation'
 CPU_SLEEP='server.tweaks.power-saving.clients-required-to-disable'
 BASELINE={CPU_SLEEP:255,'server.tweaks.use-threaded-timers':False,'server.tweaks.2da-engine-cache-size':1000,'server.tweaks.2da-user-cache-size':1000,'server.vault.backup-server-characters':True,'server.autosave.enabled':False,'server.autosave.interval':0,'taskmanager.threadpool.max-size':2}
 CORE={'max_players':(1,96),'pvp':(0,2),'difficulty':(1,4),'min_level':(1,40),'max_level':(1,40)}

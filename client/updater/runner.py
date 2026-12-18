@@ -86,7 +86,14 @@ class Updater:
    data=self.root/'data/managed-database/data';data.rename(self.backup/'failed-database');self.run('cp','-a','--reflink=auto','--',str(self.backup/'database'),str(data))
    body=dict(self.old_db['Config']);body['Image']=self.old_db['Image'];body['HostConfig']=self.old_db['HostConfig']
    self.docker.call('POST','/containers/create?name='+name,body);self.docker.call('POST','/containers/'+name+'/start')
-  self.run('cp','-a','--',str(self.backup/'config')+'/.',str(self.root))
+  # Restore selected paths individually. Backup-only intermediate directories
+  # have private root ownership and must never overwrite live data-directory metadata.
+  for name in ('compose.json','access.txt','auth','data/installation.json','data/web-edge'):
+   source=self.backup/'config'/name;dest=self.root/name
+   if source.exists():
+    if source.is_dir():
+     dest.mkdir(parents=True,exist_ok=True);self.run('cp','-a','--',str(source)+'/.',str(dest))
+    else:self.run('cp','-a','--',str(source),str(dest))
   self.run('docker','compose','-f',str(self.root/'compose.json'),'up','-d','--no-deps','agent','console','edge')
   # Use the retained previous installer for its pinned HTTPS and worker checks.
   old=self.root/'releases'/self.cfg['version']

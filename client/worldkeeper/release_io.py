@@ -77,7 +77,10 @@ def extract(archive,target):
     p.parent.mkdir(parents=True,exist_ok=True)
     with tar.extractfile(member) as source,p.open('xb') as out:
      while block:=source.read(65536):out.write(block)
-    p.chmod(0o644)
+    p.chmod(0o755 if p.suffix=='.sh' else 0o644)
  root=target/'worldkeeper-client'
  if not (root/'install.py').is_file():raise ValueError('Release installer missing')
+ # Docker preserves nested directory modes. The helper has a private umask;
+ # public source paths inside the build context must still be readable by UID 1000.
+ for directory in (root,*(p for p in root.rglob('*') if p.is_dir())):directory.chmod(0o755)
  return root

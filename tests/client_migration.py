@@ -1,5 +1,6 @@
 import importlib.util,io,json,tarfile,tempfile,unittest
 from pathlib import Path
+from unittest.mock import patch
 from tests.hosting_client import Client
 from worldkeeper import state_store
 SPEC=importlib.util.spec_from_file_location('worldkeeper_installer',Path(__file__).resolve().parents[1]/'client/install.py');installer=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(installer)
@@ -9,7 +10,8 @@ class Rollback(unittest.TestCase):
    root=Path(temp);backup=root/'state-migration';backup.mkdir();raw=json.dumps({'id':'owned-world','phase':'ready'}).encode()
    with tarfile.open(backup/'legacy-json-1.tar.gz','w:gz') as tar:
     info=tarfile.TarInfo('worlds/owned-world.json');info.size=len(raw);tar.addfile(info,io.BytesIO(raw))
-   installer.restore_legacy(root);self.assertEqual(json.loads((root/'worlds/owned-world.json').read_text())['phase'],'ready');self.assertEqual(json.loads((backup/'reimport-required.json').read_text()),{'required':True})
+   with patch.object(installer.os,'chown') as chown:installer.restore_legacy(root)
+   self.assertTrue(chown.called);self.assertEqual(json.loads((root/'worlds/owned-world.json').read_text())['phase'],'ready');self.assertEqual(json.loads((backup/'reimport-required.json').read_text()),{'required':True})
  def test_recovery_rejects_payload_and_traversal_members(self):
   for name in ('../outside.json','instances/owned-world/home/database/progress.json'):
    with tempfile.TemporaryDirectory() as temp:

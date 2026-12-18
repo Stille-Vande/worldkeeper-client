@@ -47,5 +47,14 @@ def main():
         if request['prerelease']:args+=['--prerelease']
         else:args+=['--latest']
         command(*args)
+    if version=='0.8.1' and not request['prerelease']:
+        # The initial preview is retained immutably, with a clear migration notice.
+        preview=next((r for r in releases if r['tag_name']=='v0.8.0' and r['prerelease']),None)
+        if preview:
+            note=Path('/tmp/worldkeeper-preview-notice.md')
+            warning='**Superseded preview: use 0.8.1 or newer.** If you installed 0.8.0, clone the current repository and run `sudo python3 install.py` once before using UI updates. This preview had update packaging and recovery permission defects; its files are retained for release history.\n\n'
+            original=preview.get('body') or ''
+            note.write_text(warning+original if not original.startswith('**Superseded preview:') else original)
+            command('gh','release','edit','v0.8.0','--title','Worldkeeper 0.8.0 — superseded preview','--notes-file',str(note))
     print('Published '+tag+(' as a pre-release' if request['prerelease'] else ' as the latest release'))
 if __name__=='__main__':main()

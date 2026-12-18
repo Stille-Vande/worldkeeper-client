@@ -28,7 +28,7 @@ sudo python3 install.py
 
 By default, open **https://127.0.0.1:5121** on the host. The installation generates a local certificate; verify/trust it or install your own certificate. Use the one-time key in `/opt/worldkeeper/access.txt` to create your local administrator account. Subsequent sign-ins use your local username and password. Public module downloads need no account.
 
-After setup, update through **Client & updates**. Remove the installation with **uninstall.py**, which offers exports and a recovery backup. For LAN/headless access, encryption, NWSync and recovery, follow the [administration manual](client/README.md). NWSync is disabled by default. Your own modules, credentials and saves stay local.
+After setup, update through **Client & updates**. Existing installations older than 0.8.1 need a one-time installation from the current Git checkout before using the UI updater. Remove the installation with **uninstall.py**, which offers exports and a recovery backup. For LAN/headless access, encryption, NWSync and recovery, follow the [administration manual](client/README.md). NWSync is disabled by default. Your own modules, credentials and saves stay local.
 
 The root `install.py` installs the bundled source in this checkout. UI updates download only published releases from this repository and verify their checksums. Installation/update builds Docker images and needs Internet access. Stop worlds and finish other jobs before updating.
 

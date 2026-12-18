@@ -1,0 +1,10 @@
+name: Feature request
+description: Suggest a focused client improvement.
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Problem and proposed improvement
+      description: Describe the hosting task this would help you complete.
+    validations:
+      required: true

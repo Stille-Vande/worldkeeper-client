@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "engine": "8193.37.17",
+  "source": "app.engine_settings / app.dedicated",
+  "settings": [
+    {
+      "key": "campaigndb.storage.compression.enabled",
+      "label": "Compress campaign databases",
+      "description": "Compress the native campaign database data written by this world.",
+      "group": "Characters & saves",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "game.language.codepage",
+      "label": "Text code page",
+      "description": "Character encoding used by legacy game text. Empty uses the engine\u2019s automatic choice.",
+      "group": "Language",
+      "type": "string",
+      "engine_default": "",
+      "default": "",
+      "constraints": {
+        "values": [
+          "",
+          "cp1250",
+          "cp1251",
+          "cp1252"
+        ]
+      }
+    },
+    {
+      "key": "game.language.override",
+      "label": "Game language",
+      "description": "Language used by the server\u2019s game resources. Empty uses automatic detection.",
+      "group": "Language",
+      "type": "string",
+      "engine_default": "",
+      "default": "",
+      "constraints": {
+        "values": [
+          "",
+          "en",
+          "fr",
+          "de",
+          "es",
+          "it",
+          "pl"
+        ]
+      }
+    },
+    {
+      "key": "game.log.debug.assert",
+      "label": "Assertion diagnostics",
+      "description": "Record engine assertion diagnostics. Extra logging can increase log volume.",
+      "group": "Engine logging",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "game.log.debug.nui",
+      "label": "NUI diagnostics",
+      "description": "Record diagnostics for scripted game interfaces. Enable when investigating UI problems.",
+      "group": "Engine logging",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "game.log.debug.scriptvm",
+      "label": "Script VM diagnostics",
+      "description": "Record diagnostics from the script virtual machine. This can produce substantial logs.",
+      "group": "Engine logging",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.always-roll-max-hitpoints-on-levelup",
+      "label": "Maximum HP on level-up",
+      "description": "Give the maximum hit-point roll when a character gains a level.",
+      "group": "Character rules",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.combat.max-ability-bonus",
+      "label": "Ability bonus limit",
+      "description": "Maximum ability-score bonus from effects.",
+      "group": "Combat & limits",
+      "type": "integer",
+      "engine_default": 12,
+      "default": 12,
+      "constraints": {
+        "min": 0,
+        "max": 255
+      }
+    },
+    {
+      "key": "ruleset.combat.max-ability-penalty",
+      "label": "Ability penalty limit",
+      "description": "Maximum ability-score penalty from effects.",
+      "group": "Combat & limits",
+      "type": "integer",
+      "engine_default": 30,
+      "default": 30,
+      "constraints": {
+        "min": 0,
+        "max": 255
+      }
+    },
+    {
+      "key": "ruleset.combat.max-attack-bonus",
+      "label": "Attack bonus limit",
+      "description": "Maximum attack bonus from effects.",
+      "group": "Combat & limits",
+      "type": "integer",
+      "engine_default": 20,
+      "default": 20,
+      "constraints": {
+        "min": 0,
+        "max": 255
+      }
+    },
+    {
+      "key": "ruleset.combat.max-damage-bonus",
+      "label": "Damage bonus limit",
+      "description": "Maximum damage bonus from effects.",
+      "group": "Combat & limits",
+      "type": "integer",
+      "engine_default": 100,
+      "default": 100,
+      "constraints": {
+        "min": 0,
+        "max": 255
+      }
+    },
+    {
+      "key": "ruleset.combat.max-saving-throw-bonus",
+      "label": "Saving throw bonus limit",
+      "description": "Maximum saving throw bonus from effects.",
+      "group": "Combat & limits",
+      "type": "integer",
+      "engine_default": 20,
+      "default": 20,
+      "constraints": {
+        "min": 0,
+        "max": 255
+      }
+    },
+    {
+      "key": "ruleset.combat.max-skill-bonus",
+      "label": "Skill bonus limit",
+      "description": "Maximum skill bonus from effects.",
+      "group": "Combat & limits",
+      "type": "integer",
+      "engine_default": 50,
+      "default": 50,
+      "constraints": {
+        "min": 0,
+        "max": 255
+      }
+    },
+    {
+      "key": "ruleset.combat.sticky-modes",
+      "label": "Sticky Combat Modes",
+      "description": "Keep combat modes such as Power Attack and Flurry of Blows enabled when moving. Other actions can still cancel a mode.",
+      "group": "Combat & limits",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.encounters.always-reset",
+      "label": "Reset encounter difficulty",
+      "description": "Reset encounter party difficulty when an encounter is reset, rather than accumulating it.",
+      "group": "Character rules",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.hide-hitpoints-gained-on-levelup",
+      "label": "Hide HP roll during level-up",
+      "description": "Hide the hit points gained while choosing a level-up.",
+      "group": "Character rules",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.natural-ones-fail-saving-throws",
+      "label": "Natural 1 always fails a save",
+      "description": "Treat a natural roll of 1 as a failed saving throw, regardless of bonuses.",
+      "group": "Character rules",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.show-active-effects",
+      "label": "Show creature effects",
+      "description": "Show active effects when players examine creatures.",
+      "group": "Character rules",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.show-challenge-ratings",
+      "label": "Show creature challenge ratings",
+      "description": "Show challenge ratings when players examine creatures.",
+      "group": "Character rules",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "ruleset.validate-spells",
+      "label": "Validate spells",
+      "description": "Use the engine\u2019s spell validation rules.",
+      "group": "Character rules",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "server.allow-player-pausing",
+      "label": "Allow player pausing",
+      "description": "Let players pause the game. A pause affects the whole world.",
+      "group": "Players & world behavior",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.disallow-shouting",
+      "label": "Disable player shouting",
+      "description": "Prevent players from using the shout channel.",
+      "group": "Players & world behavior",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.identity.game-region",
+      "label": "Game region code",
+      "description": "Numeric game-region classification. Keep the existing code unless your world uses another known value.",
+      "group": "Identity & access",
+      "type": "integer",
+      "engine_default": 0,
+      "default": 0,
+      "constraints": {
+        "min": 0,
+        "max": 2147483647
+      }
+    },
+    {
+      "key": "server.identity.game-type",
+      "label": "Game type code",
+      "description": "Numeric game-type classification used to describe the world.",
+      "group": "Identity & access",
+      "type": "integer",
+      "engine_default": 0,
+      "default": 0,
+      "constraints": {
+        "min": 0,
+        "max": 2147483647
+      }
+    },
+    {
+      "key": "server.log.creature-deaths.enabled",
+      "label": "Log creature deaths",
+      "description": "Write creature death events to the engine log.",
+      "group": "Engine logging",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.log.debug-mode-sends-to-players.enabled",
+      "label": "Send debug messages to players",
+      "description": "Allow debug-mode messages to be sent to players. Turn off when private diagnostics should remain in the log.",
+      "group": "Engine logging",
+      "type": "boolean",
+      "engine_default": true,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.log.rotation.enabled",
+      "label": "Rotate engine logs",
+      "description": "Rotate native server log files. Hosting\u2019s container log limits remain separate.",
+      "group": "Engine logging",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "server.login.player-dm.enabled",
+      "label": "Allow player DM login",
+      "description": "Allow the engine\u2019s player-DM login mode.",
+      "group": "Identity & access",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "server.one-party-only",
+      "label": "Single party only",
+      "description": "Require players to join one shared party.",
+      "group": "Players & world behavior",
+      "type": "boolean",
+      "engine_default": true,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.player-party-control",
+      "label": "Player party control",
+      "description": "Enable the engine\u2019s player-controlled party behavior.",
+      "group": "Players & world behavior",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.restore-spell-uses-on-login",
+      "label": "Restore spell uses on login",
+      "description": "Restore spell uses when a character logs in. This changes persistent-world balance.",
+      "group": "Players & world behavior",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.savegames-store-characters",
+      "label": "Include characters in saved games",
+      "description": "Store character data in native saved games.",
+      "group": "Characters & saves",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "server.savegames-vault-characters-only",
+      "label": "Save vault characters only",
+      "description": "Restrict saved-game character data to vault characters.",
+      "group": "Characters & saves",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.show-dm-join-messages",
+      "label": "Announce DM joins",
+      "description": "Show a message when a DM joins the world.",
+      "group": "Players & world behavior",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "server.show-player-join-messages",
+      "label": "Announce player joins",
+      "description": "Show a message when a player joins the world.",
+      "group": "Players & world behavior",
+      "type": "boolean",
+      "engine_default": true,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "server.tweaks.2da-engine-cache-size",
+      "label": "Engine 2DA cache entries",
+      "description": "Number of engine-managed 2DA tables to cache. Larger caches can use more memory.",
+      "group": "World performance",
+      "type": "integer",
+      "engine_default": 11,
+      "default": 1000,
+      "constraints": {
+        "min": 1,
+        "max": 10000
+      }
+    },
+    {
+      "key": "server.tweaks.2da-user-cache-size",
+      "label": "Script 2DA cache entries",
+      "description": "Number of script-accessed 2DA tables to cache. Larger caches can use more memory.",
+      "group": "World performance",
+      "type": "integer",
+      "engine_default": 10,
+      "default": 1000,
+      "constraints": {
+        "min": 1,
+        "max": 10000
+      }
+    },
+    {
+      "key": "server.tweaks.game-object-cache-size",
+      "label": "Game object cache exponent",
+      "description": "Native game object cache setting, expressed as an exponent. Larger values increase memory use.",
+      "group": "World performance",
+      "type": "integer",
+      "engine_default": 16,
+      "default": 18,
+      "constraints": {
+        "min": 10,
+        "max": 22
+      }
+    },
+    {
+      "key": "server.tweaks.power-saving.clients-required-to-disable",
+      "label": "Players needed to disable CPU sleep",
+      "description": "Hosting default: 255, keeping native CPU sleeping enabled with players connected. A value of 1 disables sleeping as soon as a client joins and can keep one CPU thread busy. Sleeping adds brief pauses between updates; busy worlds can still use a full core. Changes apply on the next Start or Restart.",
+      "group": "World performance",
+      "type": "integer",
+      "engine_default": 1,
+      "default": 255,
+      "constraints": {
+        "min": 1,
+        "max": 255
+      }
+    },
+    {
+      "key": "server.tweaks.threaded-timers-resolution",
+      "label": "Threaded timer resolution",
+      "description": "Native timer resolution in milliseconds. Lower values can increase CPU use.",
+      "group": "World performance",
+      "type": "integer",
+      "engine_default": 100,
+      "default": 100,
+      "constraints": {
+        "min": 1,
+        "max": 1000
+      }
+    },
+    {
+      "key": "server.tweaks.use-threaded-timers",
+      "label": "Use threaded timers",
+      "description": "Use the engine\u2019s threaded timer implementation.",
+      "group": "World performance",
+      "type": "boolean",
+      "engine_default": true,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "server.vault.backup-server-characters",
+      "label": "Keep native character backups",
+      "description": "Have the engine create backups when it saves server characters.",
+      "group": "Characters & saves",
+      "type": "boolean",
+      "engine_default": false,
+      "default": true,
+      "constraints": {}
+    },
+    {
+      "key": "sqlite3.busy-timeout.milliseconds",
+      "label": "SQLite busy timeout",
+      "description": "Milliseconds to wait for a locked native SQLite database before reporting failure.",
+      "group": "Database diagnostics",
+      "type": "integer",
+      "engine_default": 3000,
+      "default": 3000,
+      "constraints": {
+        "min": 0,
+        "max": 60000
+      }
+    },
+    {
+      "key": "sqlite3.trace.profile.enabled",
+      "label": "Profile SQLite queries",
+      "description": "Record native SQLite query timings. Logs may include game data.",
+      "group": "Database diagnostics",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    },
+    {
+      "key": "sqlite3.trace.profile.threshold-msec",
+      "label": "SQLite profile threshold",
+      "description": "Minimum query duration in milliseconds to include in profiling output.",
+      "group": "Database diagnostics",
+      "type": "integer",
+      "engine_default": 800,
+      "default": 800,
+      "constraints": {
+        "min": 0,
+        "max": 60000
+      }
+    },
+    {
+      "key": "sqlite3.trace.stmt.enabled",
+      "label": "Trace SQLite statements",
+      "description": "Log native SQLite statements. This can produce substantial logs containing game data.",
+      "group": "Database diagnostics",
+      "type": "boolean",
+      "engine_default": false,
+      "default": false,
+      "constraints": {}
+    }
+  ],
+  "protected": "Networking, debugger, thread pools, full-module autosaves, engine credentials and character-vault layout are managed by the installation."
+}

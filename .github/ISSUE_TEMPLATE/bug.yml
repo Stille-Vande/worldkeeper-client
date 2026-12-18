@@ -1,0 +1,19 @@
+name: Client bug
+description: Report a reproducible client problem using non-sensitive information.
+body:
+  - type: markdown
+    attributes:
+      value: "Use private vulnerability reporting for security issues. Do not include credentials, private files or player data."
+  - type: input
+    id: version
+    attributes:
+      label: Client version and Linux distribution
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include expected and actual behavior. Use synthetic examples and redact logs.
+    validations:
+      required: true

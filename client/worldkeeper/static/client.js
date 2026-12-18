@@ -80,7 +80,7 @@
   form.append(heading,status,grid,details);appendAction(form,review);form.append(retry);box.append(form);
   async function loadDefaults(){
    retry.hidden=true;status.textContent='Looking up the title and recommended resources.';
-   try{const defaults=await api('edition_defaults',null,'?'+new URLSearchParams({edition}));if(!form.isConnected||!$('dialog').open)return;
+   try{const defaults=await api('edition_defaults?'+new URLSearchParams({edition}));if(!form.isConnected||!$('dialog').open)return;
     heading.textContent=defaults.title;if(!editedName)name.value=defaults.name;if(!editedMemory)memory.value=defaults.memory_gib;memory.min=defaults.memory_gib;
     status.textContent='Downloads and preparation run in the background after you confirm. The server stays stopped until you start it.';
     details.replaceChildren(el('summary','Module reference'),el('p','Original module file: '+defaults.module),el('p',defaults.edition));details.hidden=false;review.disabled=false;

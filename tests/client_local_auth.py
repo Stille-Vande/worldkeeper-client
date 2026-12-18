@@ -6,6 +6,24 @@ from worldkeeper import access,passwords
 from worldkeeper.common import Fault,read_json,atomic_json,checksum
 
 class LocalWeb(Web):
+ def test_module_defaults_are_authenticated_get_with_the_selected_edition(self):
+  from types import SimpleNamespace
+  from unittest.mock import Mock
+  from worldkeeper import web,library
+  key='edition:owned-adventure'
+  path='/api/edition_defaults?edition='+key
+  self.assertEqual(self.client.get(path,base_url=self.base).status_code,401)
+  csrf=self.login();original=web.call.side_effect
+  repo=Mock();repo.request.return_value={'id':key,'type':'edition','title':'Owned adventure','downloads':[{'audience':'server','ready':True,'requirements':{'memory_gib':8,'config':{'module':'Original Filename.mod'}}}]}
+  def rpc(action,data):
+   return library.provisioning_defaults(SimpleNamespace(repo=repo),data) if action=='edition_defaults' else original(action,data)
+  with patch.object(web,'call',side_effect=rpc):
+   response=self.client.get(path,base_url=self.base)
+   self.assertEqual(response.status_code,200)
+   self.assertEqual(response.json,{'edition':key,'title':'Owned adventure','name':'Owned adventure','memory_gib':8,'module':'Original Filename.mod'})
+   self.assertEqual(self.post('/api/edition_defaults',None,**{'X-CSRF-Token':csrf}).status_code,404)
+   self.assertEqual(self.client.get('/api/edition_defaults',base_url=self.base).status_code,400)
+  repo.request.assert_called_once_with('/v1/entry?id=edition%3Aowned-adventure')
  def test_key_grants_setup_only_and_cannot_be_reused_after_setup(self):
   self.assertEqual(self.client.get('/api/auth_status',base_url=self.base).json,{'setup_required':True})
   self.assertEqual(self.post('/api/unlock',{'key':'wrong'}).status_code,401)

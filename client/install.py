@@ -1,6 +1,6 @@
 """Idempotent local installer; only this installation's management services change."""
 import argparse,ipaddress,json,os,pathlib,re,secrets,shutil,socket,subprocess,sys,time,tarfile
-VERSION='0.8.3';SOURCE=pathlib.Path(__file__).resolve().parent
+VERSION='0.8.4';SOURCE=pathlib.Path(__file__).resolve().parent
 
 def run(*args):
  env=dict(os.environ,DOCKER_HOST='unix:///var/run/docker.sock')

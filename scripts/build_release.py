@@ -27,7 +27,7 @@ with archive.open('wb') as raw, gzip.GzipFile(filename='', mode='wb', fileobj=ra
             info.mtime = 0
             tar.addfile(info, io.BytesIO(data))
 sha = hashlib.sha256(archive.read_bytes()).hexdigest()
-notes=['Provisioning automatically loads the module title and memory requirement; repository IDs are kept in an optional reference section.','Your chosen server name is preserved, and module-detail lookups can be retried without losing edits.','Original module filenames and content remain unchanged. Downloads and preparation continue in the background after confirmation.']
+notes=['Fix module-details loading when provisioning a catalog or local module.','The provisioning form now requests the selected module with the correct read-only API method, restoring its suggested name and RAM.','Add regression checks for HTTP method, module ID, authenticated routing and retry behavior.']
 info={'version':version,'filename':archive.name,'sha256':sha,'bytes':archive.stat().st_size,'platform':'linux-x86_64','console_port':5121,'notes':notes}
 (out/'release.json').write_text(json.dumps(info,indent=2)+'\n')
 (out / 'SHA256SUMS').write_text(sha + '  ' + archive.name + '\n'+hashlib.sha256((out/'release.json').read_bytes()).hexdigest()+'  release.json\n')

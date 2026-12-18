@@ -2,7 +2,7 @@ from browser_navigation import navigate
 """Owned browser flow for local uploads, offline provisioning and private DB UI."""
 import os,json,mimetypes,re
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,parse_qs
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1];OUT=Path(os.environ.get('WORLDKEEPER_TEST_REPORTS','test-results'));OUT.mkdir(parents=True,exist_ok=True);CSP=re.search(r"'Content-Security-Policy':\"([^\"]+)\"",(ROOT/'client/worldkeeper/web.py').read_text())[1];results=[]
 with sync_playwright() as p:
@@ -39,8 +39,13 @@ with sync_playwright() as p:
     elif action=='local_finalize':assert data['confirm'] and data['module']=='owned.mod';record.update(state='ready',module=data['module'],database=data['database'],message='Ready to provision.');value=record
     elif action=='local_favorite':record['favorite']=data['saved'];value=record
     elif action=='edition_defaults':
-     if defaults_failure:value={'error':'Fixture repository unavailable'};status=503
-     else:value={'edition':'local:'+key,'title':'Owned local PW','name':'Owned local PW','module':'owned.mod','memory_gib':4}
+     selected=parse_qs(u.query).get('edition',[''])[0]
+     if r.request.method!='GET':value={'error':'Unknown operation.'};status=404
+     elif selected not in ('local:'+key,'edition:owned-adventure'):value={'error':'Choose a catalog edition or reviewed local module.'};status=400
+     elif defaults_failure:value={'error':'Fixture repository unavailable'};status=503
+     else:
+      title='Owned local PW' if selected.startswith('local:') else 'Owned catalog adventure'
+      value={'edition':selected,'title':title,'name':title,'module':'owned.mod','memory_gib':4 if selected.startswith('local:') else 8}
     elif action=='plan':assert data['edition']=='local:'+key;value={'proof':'c'*32,'name':'Owned local PW','files':2,'bytes':80000,'memory_gib':4,'cpus':[6,26],'port':5399,'public_server':False,'database':'private MariaDB (shared locally)','requirements':['Owned local fixture'],'message':'Use Start separately.'}
     elif action=='provision':overview['jobs']=[{'id':'d'*32,'world':'Owned local PW','state':'complete','message':'Prepared. Use Start when ready.'}];value={'job':'d'*32}
     elif action=='local_remove':assert data['title']=='Owned local PW';record=None;value={'ok':True}
@@ -57,6 +62,7 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':1440,'height':1000});page.get_by_role('button',name='Save local module',exact=True).click();page.get_by_role('button',name='Provision this module').click();expect(page.get_by_label('Name',exact=True)).to_have_value('Owned local PW');expect(page.locator('#dialog-body')).not_to_contain_text('Loading module details');page.get_by_role('button',name='Review deployment',exact=True).click();page.get_by_role('button',name='Provision this server').click();page.get_by_text('Prepared. Use Start when ready.',exact=False).wait_for();assert not any(a=='connect_start' for a,_ in writes)
   # Failed metadata loads are retryable and preserve names typed while loading.
   defaults_failure=True;page.evaluate("Worldkeeper.deployment('local:"+key+"')");page.get_by_role('button',name='Retry module details').wait_for();expect(page.get_by_role('button',name='Review deployment',exact=True)).to_be_disabled();page.get_by_label('Name',exact=True).fill('My game night');defaults_failure=False;page.get_by_role('button',name='Retry module details').click();expect(page.get_by_role('button',name='Review deployment',exact=True)).to_be_enabled();expect(page.get_by_label('Name',exact=True)).to_have_value('My game night');assert not page.locator('#dialog-body > form > p').filter(has_text='local:').count();page.keyboard.press('Escape')
+  page.evaluate("Worldkeeper.deployment('edition:owned-adventure')");expect(page.get_by_label('Name',exact=True)).to_have_value('Owned catalog adventure');expect(page.get_by_label('RAM (GiB)',exact=True)).to_have_value('8');expect(page.get_by_role('button',name='Review deployment',exact=True)).to_be_enabled();assert not any(a=='edition_defaults' for a,_ in writes);page.keyboard.press('Escape')
   navigate(page, 'local');page.get_by_role('button',name='☆',exact=True).click();page.get_by_role('button',name='★',exact=True).wait_for();page.get_by_role('button',name='View',exact=True).click();page.get_by_role('button',name='Delete local import…').click();delete=page.get_by_role('button',name='Delete local import',exact=True);expect(delete).to_be_disabled();page.get_by_label('Type the exact module title').fill('Owned local PW');delete.click();page.get_by_text('No matching local modules.',exact=False).wait_for();assert overview['jobs']
   navigate(page, 'databases');page.get_by_role('button',name='Initialize private MariaDB').click();page.get_by_text('running · MariaDB 11.8.6',exact=True).wait_for();assert page.locator('[data-view=assets]').count()==0
   for width in (1440,390,320):

@@ -42,6 +42,7 @@ with sync_playwright() as p:
    page.locator('#menu-toggle').click();page.locator('#nav-backdrop').click(position={'x':width-10,'y':20});expect(page.locator('#client-nav')).to_be_hidden()
    navigate(page,'jobs');expect(page.locator('#client-nav')).to_be_hidden();expect(page.locator('#title')).to_be_focused();expect(page.locator('#title')).to_have_text('Provisioning')
    navigate(page,'users');expect(page.get_by_role('searchbox',name='Search users')).to_be_visible();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   page.locator('#menu-toggle').click();page.locator('#account').click();expect(page.locator('#client-nav')).to_be_hidden();expect(page.locator('#dialog')).to_be_visible();page.locator('#close').click()
   page.set_viewport_size({'width':1440,'height':1000});page.screenshot(path=str(OUT/(engine+'-navigation-desktop.png')))
   page.get_by_role('button',name='Edit access').click();page.get_by_role('button',name='Sign out all sessions').click();page.get_by_text('2 sessions signed out.',exact=True).wait_for();page.locator('#close').click();page.get_by_text('Management storage',exact=True).click();page.get_by_text('MariaDB · 42 records · 1 KiB',exact=True).wait_for()
   for width in (1440,390,320):

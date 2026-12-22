@@ -164,3 +164,15 @@ Repository settings requiring administrator access, the first official attested
 release, website mirroring and external deployment verification are separate from
 local test results. Do not claim those external operations succeeded until their
 actual workflow/deployment results have been checked.
+
+### Completed release and website verification
+
+The release gate subsequently passed for **0.9.0**, source commit
+`844d15eea9f3378b1d784ec1dd944f4f2c580083`. GitHub's unit, browser, security,
+build, attestation and publishing jobs all succeeded. The published archive and
+attested inventory passed the local verifier without GitHub account credentials;
+the archive matched the reproducible local build byte-for-byte. The verified
+assets were mirrored and the actual website downloads compared byte-for-byte.
+Live client, adventure and persistent-world pages passed Chromium/Firefox checks.
+See the [delivery record](REVIEW-DELIVERY-0.9.0.md) for exact identities, results,
+remaining administrator work and the changed-file inventory. Mint was not updated.

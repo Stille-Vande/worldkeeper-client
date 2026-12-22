@@ -19,7 +19,7 @@
   if(w.phase==='archived')top.append(button('Restore server',restore,'primary'));
   if(K.can('host.transfers')){const exp=button('Export world',()=>window.WorldTransfers.exportWorld(id));exp.disabled=running();top.append(exp);}
   top.append(link('Player files ↗',detail.player_files));box.append(top);
-  const tabs=el('div',undefined,'admin-tabs');for(const [key,title] of [['overview','Overview & access'],['settings','World settings'],['nwsync','NWSync'],['players','Players'],['recovery','Recovery'],['logs','Logs & activity']]){const b=button(title,()=>switchTab(key));b.setAttribute('aria-pressed',String(key===tab));tabs.append(b);}box.append(tabs,el('p','',undefined));
+  const tabs=el('div',undefined,'admin-tabs');for(const [key,title] of [['overview','Overview & access'],['settings','World settings'],['plugins','NWNX plugins'],['nwsync','NWSync'],['players','Players'],['recovery','Recovery'],['logs','Logs & activity']]){const b=button(title,()=>switchTab(key));b.setAttribute('aria-pressed',String(key===tab));tabs.append(b);}box.append(tabs,el('p','',undefined));
   const status=el('p');status.id='admin-notice';status.setAttribute('role','status');box.append(status);const panel=el('section');panel.id='admin-panel';box.append(panel);return panel;
  }
  async function open(key,next='overview',force=false){
@@ -30,10 +30,38 @@
  async function renderTab(box,mine){
   if(tab==='overview')overview(box);
   else if(tab==='settings'){const v=await api('native_settings?id='+encodeURIComponent(id));if(mine!==generation)return;settingsData=v;renderSettings(box);}
+  else if(tab==='plugins')await pluginPage(box,mine);
   else if(tab==='nwsync')await window.WorldSecurity.world(box,id);
   else if(tab==='players')await playerPage(box,mine);
   else if(tab==='recovery')await recovery(box,mine);
   else await logs(box,mine);
+ }
+ async function pluginPage(box,mine){
+  const v=await api('plugins?id='+encodeURIComponent(id));if(mine!==generation)return;
+  const editable=K.can('world.settings')&&!v.running&&['ready','archived'].includes(detail.world.phase),form=el('form'),toolbar=el('div',undefined,'toolbar');
+  box.append(el('h2','NWNX plugins'),el('p','All 47 official plugins in this bundle are installed. Choose which ones this world loads.'));
+  box.append(el('p',v.running?'Stop the server to change plugins.':'Changes apply on the next start. Your module may need its template selections.'));
+  const enabled=field(form,'Enable NWNX','enabled',v.enabled,'checkbox');enabled.disabled=!editable||v.database_required;
+  const hint=el('p','Disabling NWNX also disables live player tools. MariaDB worlds keep NWNX and SQL enabled.');form.append(hint);
+  const search=el('input');search.type='search';search.placeholder='Find a plugin';search.setAttribute('aria-label','Find an NWNX plugin');toolbar.append(search);form.append(toolbar);
+  const list=el('div',undefined,'plugin-list'),choices={};form.append(list);
+  for(const row of v.plugins){
+   const line=el('div',undefined,'plugin-row'),label=el('label'),input=el('input');input.type='checkbox';input.checked=row.enabled;input.dataset.plugin=row.name;input.disabled=!editable||!enabled.checked||row.locked;input.setAttribute('aria-label',row.name);choices[row.name]=input;
+   const text=el('span');text.append(el('strong',row.name+(row.locked?' · required for MariaDB':row.required?' · template selection':'')),el('small',row.description));label.append(input,text);
+   const doc=link('Documentation ↗',row.url);doc.className='plugin-doc';doc.setAttribute('aria-label',row.name+' documentation');line.append(label,doc);list.append(line);
+   input.onchange=()=>{draft.plugins=true;};line.dataset.search=(row.name+' '+row.description).toLowerCase();
+  }
+  search.oninput=()=>{for(const line of list.children)line.hidden=!line.dataset.search.includes(search.value.trim().toLowerCase());};
+  enabled.onchange=()=>{draft.plugins=true;for(const row of v.plugins)choices[row.name].disabled=!editable||!enabled.checked||row.locked;};
+  const more=el('details'),summary=el('summary','.NET configuration');more.append(summary,el('p','For a module that uses .NET, place your precompiled assembly and its runtimeconfig.json under this world’s home directory. Enter the relative path without .dll, for example dotnet/NWN. The included runtime is .NET 10; older assemblies need their own compatibility review.'));
+  const assembly=field(more,'Assembly path','dotnet_assembly',v.dotnet_assembly);assembly.disabled=!editable;assembly.oninput=()=>{draft.plugins=true;};const bootstrap=field(more,'Use modern .NET bootstrap','dotnet_new_bootstrap',v.dotnet_new_bootstrap!==false,'checkbox');bootstrap.disabled=!editable;bootstrap.onchange=()=>{draft.plugins=true;};more.append(el('p','Keep this on for a static void Bootstrap() entrypoint. Turn it off for older assemblies using the legacy callback.'));form.append(more);
+  if(v.unknown.length)form.append(el('p','Additional template selections, preserved unchanged: '+v.unknown.join(', ')));
+  const actions=el('div',undefined,'toolbar'),save=el('button','Save plugins'),reset=button('Restore template plugins',async()=>{if(!confirm('Restore this world’s original NWNX selections and clear the .NET assembly override?'))return;try{await run('plugins_save',{revision:v.revision,reset:true,confirm:true});}catch(e){}});save.disabled=!editable;reset.disabled=!editable;actions.append(save,reset);form.append(actions);
+  form.onsubmit=async e=>{e.preventDefault();const changes={};for(const row of v.plugins)if(choices[row.name].checked!==row.enabled)changes[row.name]=choices[row.name].checked;
+   if(!confirm('Save these NWNX selections for the next start?'))return;
+   try{await run('plugins_save',{revision:v.revision,enabled:enabled.checked,plugins:changes,dotnet_assembly:assembly.value.trim(),dotnet_new_bootstrap:bootstrap.checked,confirm:true});}catch(e){}
+  };
+  box.append(form,el('small','Bundled for NWN:EE '+v.engine+' · NWNX '+v.source_commit.slice(0,7)+'. These selections are configuration, not proof that a plugin loaded successfully. Check the server log after starting.'));
  }
  function card(box,title){const c=el('section',undefined,'admin-card');c.append(el('h2',title));box.append(c);return c;}
  function overview(box){

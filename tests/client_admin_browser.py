@@ -19,6 +19,8 @@ with sync_playwright() as playwright:
   settings.insert(0,{'key':'max_players','label':'Maximum players','type':'integer','group':'Players & world behavior','constraints':{'min':1,'max':96},'default':8,'value':8,'description':'Maximum simultaneous players.','tml_key':'server.login.max-players','scope':'core'})
   edition={'id':'edition:owned-adventure','title':'Owned adventure','release':'1.0','category':'adventure'}
   local={'unlocked':False,'favorites':[edition],'backups':[],'revision':1,'unused':1}
+  plugin_rows=json.loads((ROOT/'client/worldkeeper/plugins_catalog.json').read_text())['plugins']
+  plugin_state={r['name']:r['name']=='ServerLogRedirector' for r in plugin_rows}
   def route(route):
    u=urlsplit(route.request.url);path=u.path;q={k:v[0] for k,v in parse_qs(u.query).items()};data=route.request.post_data_json if route.request.method=='POST' else {};value={};status=200
    if u.hostname!='127.0.0.1':route.abort();return
@@ -33,6 +35,12 @@ with sync_playwright() as playwright:
    elif action=='favorites':value={'entries':local['favorites']}
    elif action=='favorite':local['favorites']=[];value={'entries':[]}
    elif action=='details':value={'world':world,'revision':'resource-revision','modules':['Owned.mod','Owned2.mod'],'players':0,'player_files':'https://nwn.dungeon-master.ai/repository/downloads?id=edition:owned-adventure','database':'sqlite','database_configured':False,'player_password_set':False,'plugins':['Administration'],'capacity':capacity,'minimum_memory_gib':1,'restart_policy':'unless-stopped'}
+   elif action=='plugins':value={'revision':'plugins-revision','enabled':True,'running':world['state']=='running','database_required':False,'dotnet_assembly':'','source_commit':'1ae87d0'+'0'*33,'engine':'8193.37.17','unknown':[],'plugins':[r|{'enabled':plugin_state[r['name']],'default':r['name']=='ServerLogRedirector','required':False,'locked':False} for r in plugin_rows]}
+   elif action=='plugins_save':
+    assert data['revision']=='plugins-revision' and data['confirm']
+    if data.get('reset'):plugin_state.update({r['name']:r['name']=='ServerLogRedirector' for r in plugin_rows})
+    else:plugin_state.update(data['plugins'])
+    value={'ok':True}
    elif action=='native_settings':value={'settings':settings,'revision':str(local['revision']),'baseline_source':'Prepared edition','file_error':None,'protected':'Networking and vault layout are managed by Worldkeeper.','running':world['state']=='running'}
    elif action=='settings_preview':
     changes=[]
@@ -69,6 +77,15 @@ with sync_playwright() as playwright:
   page.get_by_role('button',name='Restore template defaults',exact=True).click();page.get_by_role('button',name='Save settings',exact=True).click();page.get_by_text('Settings saved for the next Start.',exact=True).wait_for()
   for width in (1440,1024,390,320):
    page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(engine,width,'settings');page.screenshot(path=str(OUT/(engine+'-admin-settings-'+str(width)+'.png')))
+  page.set_viewport_size({'width':1440,'height':1000});page.get_by_role('button',name='NWNX plugins',exact=True).click()
+  expect(page.get_by_role('checkbox',name='Ruby',exact=True)).not_to_be_checked();page.get_by_role('searchbox',name='Find an NWNX plugin').fill('Ruby');page.get_by_role('checkbox',name='Ruby',exact=True).check()
+  assert page.get_by_role('link',name='Ruby documentation').get_attribute('href').startswith('https://github.com/nwnxee/unified/')
+  page.wait_for_timeout(5200);expect(page.get_by_role('checkbox',name='Ruby',exact=True)).to_be_checked()
+  page.get_by_role('button',name='Save plugins',exact=True).click();expect(page.get_by_role('checkbox',name='Ruby',exact=True)).to_be_checked()
+  for width in (1440,390,320):
+   page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(engine,width,'plugins');page.screenshot(path=str(OUT/(engine+'-plugins-'+str(width)+'.png')))
+  page.get_by_role('button',name='Restore template plugins',exact=True).click();expect(page.get_by_role('checkbox',name='Ruby',exact=True)).not_to_be_checked()
+  world['state']='running';page.get_by_role('button',name='Overview & access',exact=True).click();page.get_by_role('button',name='NWNX plugins',exact=True).click();expect(page.get_by_role('button',name='Save plugins',exact=True)).to_be_disabled();expect(page.get_by_role('checkbox',name='Ruby',exact=True)).to_be_disabled();world['state']='stopped'
   page.set_viewport_size({'width':1440,'height':1000});page.get_by_role('button',name='Players',exact=True).click();page.get_by_text('Owned hero',exact=True).wait_for();page.get_by_role('button',name='Save connected characters').click();page.get_by_role('textbox',name='Server message').fill('Hello players');page.get_by_role('button',name='Broadcast',exact=True).click();page.get_by_role('button',name='Disconnect',exact=True).click()
   page.get_by_role('button',name='Recovery',exact=True).click();page.get_by_role('button',name='Create progress backup').click();page.get_by_role('button',name='Restore',exact=True).wait_for();page.get_by_role('button',name='Restore',exact=True).click();page.get_by_role('button',name='Delete',exact=True).click();page.get_by_text('No progress backups yet.',exact=True).wait_for()
   page.get_by_role('button',name='Logs & activity',exact=True).click();page.get_by_text('Owned log <script>safe text</script>',exact=True).wait_for();assert page.locator('.engine-log script').count()==0
@@ -80,7 +97,7 @@ with sync_playwright() as playwright:
   for width in (1440,390,320):
    page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(engine,width,'updates');page.screenshot(path=str(OUT/(engine+'-client-updates-'+str(width)+'.png')))
   assert not errors,errors
-  expected={'settings_preview','settings_apply','save_players','broadcast','kick','backup_create','backup_restore','backup_delete','archive','restore_preview','restore','delete_instance','favorite','cache_prune'}
+  expected={'plugins_save','settings_preview','settings_apply','save_players','broadcast','kick','backup_create','backup_restore','backup_delete','archive','restore_preview','restore','delete_instance','favorite','cache_prune'}
   assert expected<={a for a,_ in writes},writes
   results.append({'browser':engine,'admin_settings_draft_review_defaults':True,'archive_restore_delete':True,'favorites_download_cleanup':True,'players_backups_logs':True,'update_check':True,'responsive_widths':[1440,1024,390,320],'errors':errors});browser.close()
 (OUT/'client-admin-browser.json').write_text(json.dumps(results,indent=2));print(json.dumps(results))

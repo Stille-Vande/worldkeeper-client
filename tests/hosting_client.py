@@ -66,8 +66,8 @@ class Client(unittest.TestCase):
   self.assertFalse(any('/var/run/docker.sock' in s for s in body['HostConfig']['Binds']))
  def test_catalog_plugin_map_preserves_log_levels_and_restrictions(self):
   from worldkeeper.agent import validate_plugins
-  validate_plugins({});validate_plugins(['Administration'])
-  for plugins in ({'SQL':{'log_level':True}},{'SQL':{'extra':'unsafe'}},{'Ruby':{'log_level':4}}):
+  validate_plugins({});validate_plugins(['Administration','Ruby','DotNET'])
+  for plugins in ({'SQL':{'log_level':True}},{'SQL':{'extra':'unsafe'}}):
    with self.assertRaises(Fault):validate_plugins(plugins)
   w=self.world();w['plugins']={'Administration':{'log_level':3}};self.agent.start(w)
   self.assertIn('NWNX_ADMINISTRATION_LOG_LEVEL=3',self.docker.body['Env'])

@@ -41,3 +41,12 @@ body:not(.signed-in) .shell{grid-template-columns:1fr}
  .client-nav button,.client-nav summary{min-height:42px}.nav-children button{min-height:40px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.client-nav summary::after{transition:none}}
+
+/* Compact per-world NWNX controls. */
+.plugin-row{display:flex;align-items:center;gap:1rem;border-bottom:1px solid var(--line,#394236);padding:.65rem 0}
+.plugin-row[hidden]{display:none}
+.plugin-row label{display:flex;flex:1;align-items:flex-start;gap:.65rem;min-width:0;margin:0}
+.plugin-row input[type=checkbox]{width:auto;flex:none;margin-top:.25rem}
+.plugin-row span{min-width:0}.plugin-row strong,.plugin-row small{display:block;overflow-wrap:anywhere}
+.plugin-row small{font-weight:400;opacity:.8;margin-top:.2rem}.plugin-doc{flex:none;font-size:.85rem}
+@media(max-width:600px){.plugin-row{flex-wrap:wrap;gap:.35rem}.plugin-row label{flex-basis:100%}.plugin-doc{margin-left:1.8rem}}

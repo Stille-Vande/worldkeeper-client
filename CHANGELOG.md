@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.2 — NWNX plugin controls
+
+- Added a compact, searchable NWNX tab to each world's administration page, with individual plugin checkboxes, official documentation links and template-default restoration.
+- Bundle all 47 selectable plugins in the pinned official NWNX release, plus Core and the .NET support library. Existing template/profile selections are preserved; unused plugins remain disabled.
+- Include the .NET 10 runtime and Ruby 3.3. The official Ruby plugin is rebuilt against Debian's runtime with a documented initialization correction; no community module, HAK, TLK or script is changed.
+- Enforce world-scoped settings permission, stopped-server edits and stale-form protection. Keep SQL enabled for MariaDB worlds. Plugin choices survive private exports/imports.
+- Add regression coverage for plugin settings, authorization, runtime environment and responsive Chromium/Firefox controls.
+
+
 ## 0.9.1 — update-page provenance permissions
 
 - Correct the nonsecret provenance directory permissions when installing through

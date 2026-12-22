@@ -5,9 +5,9 @@ from urllib.parse import urlencode
 from .common import json_paths,remove_json,json_exists,json_mtime,purge_json,Fault,require,atomic_json,read_json,ident,safe,checksum
 from .docker_api import Docker
 from .downloads import Repository,validate_manifest
-from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs
+from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs,plugins as nwnx_plugins
 
-VERSION='0.9.1';LABEL='worldkeeper.installation'
+VERSION='0.9.2';LABEL='worldkeeper.installation'
 CPU_SLEEP='server.tweaks.power-saving.clients-required-to-disable'
 BASELINE={CPU_SLEEP:255,'server.tweaks.use-threaded-timers':False,'server.tweaks.2da-engine-cache-size':1000,'server.tweaks.2da-user-cache-size':1000,'server.vault.backup-server-characters':True,'server.autosave.enabled':False,'server.autosave.interval':0,'taskmanager.threadpool.max-size':2}
 CORE={'max_players':(1,96),'pvp':(0,2),'difficulty':(1,4),'min_level':(1,40),'max_level':(1,40)}
@@ -15,7 +15,6 @@ def validate_plugins(plugins):
  require(isinstance(plugins,(list,dict)) and len(plugins)<=100,'Invalid required plugins.')
  for plugin in plugins:
   require(isinstance(plugin,str) and re.fullmatch('[A-Za-z][A-Za-z0-9_]{0,63}',plugin),'Invalid required plugin.')
-  require(plugin.casefold() not in ('ruby','dotnet','swig_dotnet'),'This client does not bundle the Ruby or .NET interpreter plugins. This module requires a separate supported runtime.',409)
   if isinstance(plugins,dict):
    settings=plugins[plugin];require(isinstance(settings,dict) and set(settings)=={'log_level'} and type(settings['log_level']) is int and 0<=settings['log_level']<=7,'Invalid plugin log level.')
 class Agent:
@@ -182,6 +181,7 @@ class Agent:
    if isinstance(w['plugins'],dict):env['NWNX_'+plugin.upper()+'_LOG_LEVEL']=str(w['plugins'][plugin]['log_level'])
   binds=[str(Path(self.config['host_data'])/'instances'/w['id']/'home')+':/nwn/home:rw']
   if w['database']=='mariadb':self.database_environment(w,env,binds)
+  nwnx_plugins.environment(self,w,env)
   port=str(w['port'])+'/udp'
   body={'Image':self.config['engine_image'],'Env':[k+'='+v for k,v in env.items()],'OpenStdin':True,'StdinOnce':False,'Labels':{LABEL:self.config['id'],'worldkeeper.world':w['id']},'ExposedPorts':{port:{}},'HostConfig':{'NetworkMode':self.config['network'],'CpusetCpus':','.join(map(str,w['cpus'])),'Memory':w['memory_gib']*1024**3,'MemorySwap':w['memory_gib']*1024**3,'PidsLimit':128,'ReadonlyRootfs':True,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'Binds':binds,'Tmpfs':{'/tmp':'rw,nosuid,noexec,size=128m,uid=1000,gid=1000'},'PortBindings':{port:[{'HostIp':'0.0.0.0','HostPort':str(w['port'])}]},'RestartPolicy':{'Name':'unless-stopped'},'LogConfig':{'Type':'json-file','Config':{'max-size':'10m','max-file':'3'}}}}
   if old:self.docker.call('DELETE','/containers/'+self.name(w))
@@ -278,7 +278,7 @@ class Agent:
   if action=='update_status':return update_jobs.status(self)
   if action=='update_install':return update_jobs.begin(self,data)
   if getattr(self,'transfer_active',False):
-   require(action in ('overview','transfer_list','transfer_status','details','logs','history','favorites','database_status','nwsync_status','native_settings','settings_history','players','backups','downloads','local_list','local_detail','encryption_status'),'Wait for the world transfer to finish.',409)
+   require(action in ('overview','transfer_list','transfer_status','details','logs','history','favorites','database_status','nwsync_status','plugins','native_settings','settings_history','players','backups','downloads','local_list','local_detail','encryption_status'),'Wait for the world transfer to finish.',409)
   if action.startswith('transfer_'):return transfers.dispatch(self,action,data)
   if action=='encryption_status':return security.status(self)
   if action=='encryption_save':return security.change(self,data)
@@ -314,6 +314,8 @@ class Agent:
     elif action=='stop':result=self.stop(w,data.get('acknowledge') is True)
     else:self.stop(w,data.get('acknowledge') is True);result=self.start(w)
     self.audit(w,action.capitalize(),'Server lifecycle action completed.');return result
+   if action=='plugins':return nwnx_plugins.listing(self,w)
+   if action=='plugins_save':return nwnx_plugins.change(self,w,data)
    if action=='native_settings':return game_settings.listing(self,w)
    if action=='settings_preview':return game_settings.change(self,w,data)
    if action in ('settings','settings_apply'):return game_settings.change(self,w,data,apply=True)

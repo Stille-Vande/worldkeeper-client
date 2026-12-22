@@ -102,10 +102,11 @@ def review_job(agent,row):
 
 def validate_descriptor(agent,d,stage):
  from .agent import validate_plugins
+ from . import plugins as nwnx_plugins
  w=d.get('world');require(isinstance(w,dict) and isinstance(w.get('config'),dict),'Missing world settings.')
  ident(w.get('id'));require(isinstance(w.get('name'),str) and 1<=len(w['name'])<=64,'Invalid world name.')
  require(w.get('database') in ('native','sqlite','mariadb','none'),'Unsupported persistence type.')
- plugins=w.get('plugins',[]);validate_plugins(plugins)
+ plugins=w.get('plugins',[]);validate_plugins(plugins);nwnx_plugins.validate(w)
  require(not w.get('runtime_profile') or w['runtime_profile'] in agent.profiles,'This export needs a runtime not included in this client.')
  config=w['config'];module=config.get('module');require(isinstance(module,str) and re.fullmatch(r'[^/\\\x00-\x1f]{1,128}\.mod',module,re.I),'Invalid starting module.')
  require(safe(stage,'instance/home/modules/'+module).is_file(),'The starting module is missing.')
@@ -159,6 +160,8 @@ def import_job(agent,row):
   config={k:old['config'][k] for k in settings.CORE};config.update(module=old['config']['module'],server_name=row['name'],public_server=False,player_password=old['config'].get('player_password',''),dm_password=old['config'].get('dm_password') or secrets.token_urlsafe(18),admin_password=secrets.token_urlsafe(24),nwnx_enabled=old['config'].get('nwnx_enabled',True))
   edition='local:'+secrets.token_hex(16)
   w={'id':wid,'name':row['name'],'edition':edition,'port':5121,'cpus':[],'memory_gib':2,'phase':'archived','config':config,'baseline':copy.deepcopy(config),'native_options':d['native'],'native_baseline':d['native'],'plugins':old['plugins'],'runtime_profile':old.get('runtime_profile'),'database':old['database'],'imported_at':time.time(),'source_world':old['id'],'source_transfer':row['id']}
+  for key in ('plugin_overrides','dotnet_assembly','dotnet_new_bootstrap'):
+   if key in old:w[key]=copy.deepcopy(old[key])
   doc=tomlkit.document();raw=settings.build_document(w,doc,d['native']);settings.write_raw(home/'settings.tml',raw)
   original=copy.deepcopy(d['manifest']['manifest']);clients=original.get('requirements',{}).get('client_files',[])
   for f in clients:

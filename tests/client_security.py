@@ -40,9 +40,9 @@ class Security(Client):
   response=Response()
   with patch.object(updates.release_io,'open_url',return_value=response):result=updates.check(self.agent,'0.6.3')
   self.assertTrue(result['error']);self.assertEqual(response.reads,5);self.assertTrue(response.closed)
- def test_interpreter_plugins_are_rejected_before_game_mutation(self):
+ def test_dotnet_without_world_assembly_is_rejected_before_game_mutation(self):
   w=self.world()
-  for plugin in ('Ruby','RUBY','DotNET','SWIG_DotNET'):
+  for plugin in ('DotNET','DOTNET'):
    w['plugins']=[plugin]
    with self.assertRaises(Fault):self.agent.start(w)
    self.assertIsNone(self.docker.body)

@@ -1,0 +1,29 @@
+--- a/Plugins/Ruby/Ruby.cpp
++++ b/Plugins/Ruby/Ruby.cpp
+@@ -20,13 +20,23 @@
+ {
+     m_evaluateMetrics = Config::Get<bool>("EVALUATE_METRICS", false);
+ 
+-    int argc = 0;
+-    char** argv;
++    char program[] = "NWNX_Ruby";
++    char noGems[] = "--disable-gems";
++    char eval[] = "-e";
++    char empty[] = "";
++    char* options[] = {program, noGems, eval, empty, nullptr};
++    int argc = 4;
++    char** argv = options;
+     ruby_sysinit(&argc, &argv);
+ 
+     RUBY_INIT_STACK;
+     ruby_init();
+-    ruby_init_loadpath();
++    // Initialize built-in Ruby methods before requiring RubyGems.
++    // ruby_run_node would exit nwserver; ruby_exec_node returns instead.
++    void* node = ruby_options(argc, argv);
++    int status = 0;
++    ASSERT_OR_THROW(ruby_executable_node(node, &status));
++    ASSERT_OR_THROW(ruby_exec_node(node) == 0);
+ 
+     SafeRequire("enc/encdb");
+     SafeRequire("enc/trans/transdb");

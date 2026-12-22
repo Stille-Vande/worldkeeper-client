@@ -56,3 +56,7 @@ Unit tests use temporary files and fake Docker/HTTP services. They do not deploy
 Copyright (C) 2026 Stille-Vande and Worldkeeper contributors.
 
 Worldkeeper's original code is licensed under **GNU GPL version 3 only** (`GPL-3.0-only`), without warranty. See [LICENSE](LICENSE). Upstream components and community content retain their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md). This project is not affiliated with or endorsed by the owners of Neverwinter Nights.
+
+### NWNX plugins
+
+Open a server's **Manage → NWNX plugins** tab to choose its plugins and read their official documentation. Stop the server before saving changes. All plugins from the bundled official NWNX release are installed; each world's template supplies its starting selection. [Runtime details and limits](docs/NWNX.md).

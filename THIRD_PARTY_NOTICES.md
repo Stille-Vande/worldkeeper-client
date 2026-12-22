@@ -22,3 +22,9 @@ Alpine/Debian container packages carry their individual notices and licenses in 
 `client/runtime/nwscript/nh_bridge.nss` and its compiled companion are Worldkeeper's own bridge; the corresponding source is included. No community module archive is included in this repository.
 
 Release verification downloads a digest-pinned [GitHub CLI](https://github.com/cli/cli) into private temporary storage. Its upstream license applies. The binary is not bundled in Worldkeeper's archive. Development/CI uses [Gitleaks](https://github.com/gitleaks/gitleaks), [pip-audit](https://github.com/pypa/pip-audit) and [Bandit](https://github.com/PyCQA/bandit); these are not runtime services.
+
+The optional NWNX Ruby plugin is rebuilt from the pinned official source using
+Debian Ruby, with the small initialization patch in `client/runtime/ruby-init.patch`.
+See [NWNX runtime notes](docs/NWNX.md). Ruby retains its upstream
+[Ruby/BSD licenses](https://www.ruby-lang.org/en/about/license.txt).
+The included Microsoft .NET runtime retains its [MIT license and third-party notices](https://github.com/dotnet/runtime/tree/main); those notices are included in `/usr/share/dotnet`.

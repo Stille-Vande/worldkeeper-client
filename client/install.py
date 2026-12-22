@@ -1,6 +1,6 @@
 """Idempotent local installer; only this installation's management services change."""
 import argparse,ipaddress,json,os,pathlib,re,secrets,shutil,socket,subprocess,sys,tempfile,time,tarfile
-VERSION='0.9.1';SOURCE=pathlib.Path(__file__).resolve().parent
+VERSION='0.9.2';SOURCE=pathlib.Path(__file__).resolve().parent
 
 def docker_environment():
  env={k:v for k,v in os.environ.items() if not k.startswith(('DOCKER_','COMPOSE_'))}

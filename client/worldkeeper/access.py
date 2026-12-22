@@ -6,14 +6,14 @@ ACTOR=contextvars.ContextVar('worldkeeper_actor',default=None)
 PERMISSIONS={
  'host.transfers':'Export and import all private worlds, including game credentials and player data',
  'world.read':'View assigned servers, settings and logs','world.control':'Start, stop and restart assigned servers',
- 'world.settings':'Edit settings, chapters and resource allocation','world.players':'Save, broadcast to and disconnect players',
+ 'world.settings':'Edit settings, NWNX plugins, chapters and resource allocation','world.players':'Save, broadcast to and disconnect players',
  'world.backups':'Create, restore and remove progress backups','world.credentials':'Reveal or change game/database credentials',
  'world.archive':'Archive and restore assigned servers','world.delete':'Permanently delete assigned servers','host.provision':'Provision new servers',
  'host.imports':'Import, review and remove local module packages','host.downloads':'Manage the download cache',
  'host.databases':'View database service/usage and initialize it','host.users':'Manage users and access rights','history.read':'Read permitted administration activity',
  'host.update_install':'Install client updates (host-administrator authority)','host.updates':'Check client updates','host.security':'Manage encryption and certificates'}
 ROLES={'viewer':['world.read'],'operator':['world.read','world.control','world.settings','world.players','world.backups','history.read'],'administrator':list(PERMISSIONS)}
-WORLD_ACTIONS={'nwsync_status':'world.read','nwsync_settings':'world.settings','nwsync_build':'world.settings','details':'world.read','logs':'world.read','native_settings':'world.read','settings_history':'world.read','players':'world.read','backups':'world.read','player_download':'world.read',
+WORLD_ACTIONS={'plugins':'world.read','plugins_save':'world.settings','nwsync_status':'world.read','nwsync_settings':'world.settings','nwsync_build':'world.settings','details':'world.read','logs':'world.read','native_settings':'world.read','settings_history':'world.read','players':'world.read','backups':'world.read','player_download':'world.read',
  **{k:'world.control' for k in ('start','stop','restart')},**{k:'world.settings' for k in ('settings','reset_settings','settings_preview','settings_apply','allocation','chapter')},
  **{k:'world.credentials' for k in ('credentials','dm_password','database','database_connection')},**{k:'world.players' for k in ('broadcast','save_players','kick')},
  **{k:'world.backups' for k in ('backup_create','backup_restore','backup_delete')},**{k:'world.archive' for k in ('archive','restore_preview','restore')},'delete_instance':'world.delete'}

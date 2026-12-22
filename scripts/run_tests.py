@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'client')]
 MODULES = (
-    'hosting_client', 'client_access', 'client_admin', 'client_installer',
+    'hosting_client', 'client_plugins', 'client_access', 'client_admin', 'client_installer',
     'client_local_auth', 'client_local_modules', 'client_managed_database',
     'client_migration', 'client_nwsync', 'client_security', 'client_transfers',
     'client_updates', 'client_release', 'client_recovery_failures', 'client_packaging',

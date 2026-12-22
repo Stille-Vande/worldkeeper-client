@@ -16,7 +16,7 @@ class Transfers(Client):
   self.assertEqual(event['actor'],session['actor']['subject'])
   self.assertNotIn(session['token'],json.dumps(events))
  def prepared(self):
-  w=self.world();home=self.root/'instances/owned-world/home'
+  w=self.world();w['plugin_overrides']={'Ruby':True,'ServerLogRedirector':False};w['dotnet_assembly']='dotnet/Owned';w['dotnet_new_bootstrap']=False;self.agent.write(w);home=self.root/'instances/owned-world/home'
   content={'modules/Owned.mod':b'original compiled module','hak/owned.hak':b'original hak','tlk/owned.tlk':b'original tlk','servervault/player/hero.bic':b'character progress','database/world.sqlite3':b'original persistence','saves/game.dat':b'saved game'}
   for name,raw in content.items():p=home/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
   m={'schema':'worldkeeper.manifest/v1','audience':'server','files':[],'requirements':{'memory_gib':1,'client_files':[]},'bytes':0,'blockers':[]}
@@ -32,7 +32,7 @@ class Transfers(Client):
   old,content,path=self.exported();raw=path.read_bytes();before=read_json(self.root/'worlds/owned-world.json')
   row=transfers.begin_import(self.agent,{'bytes':len(raw)});transfers.upload(self.agent,row['id'],0,raw);review=self.wait(transfers.review(self.agent,row));self.assertEqual(review['state'],'review',review)
   result=self.wait(transfers.import_start(self.agent,{'id':row['id'],'name':'Restored fixture','confirm':True}));self.assertEqual(result['state'],'complete',result)
-  w=self.agent.world(result['world']);self.assertNotEqual(w['id'],old['id']);self.assertEqual(w['phase'],'archived');self.assertEqual(w['cpus'],[]);self.assertEqual(w['port'],5121);self.assertFalse(w['config']['public_server']);self.assertFalse(w['nwsync']['enabled']);self.assertIsNone(self.docker.value)
+  w=self.agent.world(result['world']);self.assertEqual(w['plugin_overrides'],old['plugin_overrides']);self.assertEqual(w['dotnet_assembly'],old['dotnet_assembly']);self.assertFalse(w['dotnet_new_bootstrap']);self.assertNotEqual(w['id'],old['id']);self.assertEqual(w['phase'],'archived');self.assertEqual(w['cpus'],[]);self.assertEqual(w['port'],5121);self.assertFalse(w['config']['public_server']);self.assertFalse(w['nwsync']['enabled']);self.assertIsNone(self.docker.value)
   for name,expected in content.items():self.assertEqual((self.root/'instances'/w['id']/'home'/name).read_bytes(),expected)
   self.assertEqual(read_json(self.root/'worlds/owned-world.json'),before)
   self.assertEqual(w['config']['dm_password'],old['config']['dm_password']);self.assertNotEqual(w['config']['admin_password'],old['config']['admin_password'])

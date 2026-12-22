@@ -1,0 +1,245 @@
+{
+  "source_commit": "1ae87d0234183ab678b5ce6661456c8eca86e498",
+  "engine": "8193.37.17",
+  "plugins": [
+    {
+      "name": "Administration",
+      "description": "Server administration functions, including player access and passwords.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Administration/README.md"
+    },
+    {
+      "name": "Appearance",
+      "description": "Per-player creature appearance overrides.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Appearance/README.md"
+    },
+    {
+      "name": "Area",
+      "description": "Additional area properties and transitions.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Area/README.md"
+    },
+    {
+      "name": "Chat",
+      "description": "Chat events and scripted messages.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Chat/README.md"
+    },
+    {
+      "name": "Compiler",
+      "description": "Compiles NWScript files and then shuts down the server. This is a build tool, not a normal play setting.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Compiler/README.md"
+    },
+    {
+      "name": "Creature",
+      "description": "Additional creature properties and scripting functions.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Creature/README.md"
+    },
+    {
+      "name": "Damage",
+      "description": "Scripts that inspect or change damage before it is applied.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Damage/README.md"
+    },
+    {
+      "name": "Diagnostics",
+      "description": "Engine diagnostics and debugging tools.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Diagnostics/README.md"
+    },
+    {
+      "name": "Dialog",
+      "description": "Additional conversation properties.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Dialog/README.md"
+    },
+    {
+      "name": "DotNET",
+      "description": "Runs precompiled C# and other .NET server scripts. Requires your assembly and runtime configuration; .NET 10 runtime is included.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/DotNET/README.md"
+    },
+    {
+      "name": "ELC",
+      "description": "An alternative character legality and item-level checking implementation.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/ELC/README.md"
+    },
+    {
+      "name": "Effect",
+      "description": "Additional control over built-in effects.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Effect/README.md"
+    },
+    {
+      "name": "Encounter",
+      "description": "Additional encounter properties.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Encounter/README.md"
+    },
+    {
+      "name": "Events",
+      "description": "Script callbacks for engine events.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Events/README.md"
+    },
+    {
+      "name": "Experimental",
+      "description": "Experimental upstream features. Read the documentation before enabling.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Experimental/README.md"
+    },
+    {
+      "name": "Feat",
+      "description": "Additional feat properties and customization.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Feat/README.md"
+    },
+    {
+      "name": "Feedback",
+      "description": "Control over combat log, journal and feedback messages.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Feedback/README.md"
+    },
+    {
+      "name": "HTTPClient",
+      "description": "Lets module scripts make HTTP requests. Destinations are chosen by the module.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/HTTPClient/README.md"
+    },
+    {
+      "name": "Item",
+      "description": "Additional item properties.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Item/README.md"
+    },
+    {
+      "name": "ItemProperty",
+      "description": "Functions for manipulating built-in item properties.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/ItemProperty/README.md"
+    },
+    {
+      "name": "MaxLevel",
+      "description": "Extends supported character progression beyond level 40; requires matching module rules and resources.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/MaxLevel/README.md"
+    },
+    {
+      "name": "Metrics_InfluxDB",
+      "description": "Sends profiling data to a separately configured InfluxDB service.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Metrics_InfluxDB/README.md"
+    },
+    {
+      "name": "NWSQLiteExtensions",
+      "description": "Extensions for the engine’s built-in SQLite databases.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/NWSQLiteExtensions/README.md"
+    },
+    {
+      "name": "NoStack",
+      "description": "Controls how bonuses of the same type stack.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/NoStack/README.md"
+    },
+    {
+      "name": "Object",
+      "description": "Additional game-object properties.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Object/README.md"
+    },
+    {
+      "name": "Optimizations",
+      "description": "Optional engine performance optimizations.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Optimizations/README.md"
+    },
+    {
+      "name": "Player",
+      "description": "Additional player properties and commands.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Player/README.md"
+    },
+    {
+      "name": "Profiler",
+      "description": "Collects engine profiling metrics.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Profiler/README.md"
+    },
+    {
+      "name": "Race",
+      "description": "Race and subrace customization through scripts and 2DA definitions.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Race/README.md"
+    },
+    {
+      "name": "Redis",
+      "description": "Connects module scripts to a separately configured Redis service.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Redis/README.md"
+    },
+    {
+      "name": "Rename",
+      "description": "Player name overrides and customization.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Rename/README.md"
+    },
+    {
+      "name": "Resources",
+      "description": "Additional resource sources and resource-loading controls.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Resources/README.md"
+    },
+    {
+      "name": "Reveal",
+      "description": "Selective visibility of creatures in stealth.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Reveal/README.md"
+    },
+    {
+      "name": "Ruby",
+      "description": "Runs Ruby code called by module scripts. Ruby 3.3 is included; no host interpreter access is granted.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Ruby/README.md"
+    },
+    {
+      "name": "SQL",
+      "description": "Persistent data access using SQLite, MariaDB or PostgreSQL. A configured MariaDB world keeps this enabled.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/SQL/README.md"
+    },
+    {
+      "name": "ServerLogRedirector",
+      "description": "Routes the game server log through the NWNX logger.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/ServerLogRedirector/README.md"
+    },
+    {
+      "name": "SkillRanks",
+      "description": "Additional skill calculations and custom skill feats.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/SkillRanks/README.md"
+    },
+    {
+      "name": "Store",
+      "description": "Additional store properties and scripting functions.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Store"
+    },
+    {
+      "name": "ThreadWatchdog",
+      "description": "Stops a stalled server after a configured threshold; the container restart policy then applies.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/ThreadWatchdog/README.md"
+    },
+    {
+      "name": "Tileset",
+      "description": "Additional tileset properties and runtime area tile overrides.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Tileset/README.md"
+    },
+    {
+      "name": "Tracking",
+      "description": "Metrics for engine tracking events.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Tracking/README.md"
+    },
+    {
+      "name": "Tweaks",
+      "description": "Optional engine behavior changes. Review the individual upstream settings.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Tweaks/README.md"
+    },
+    {
+      "name": "Util",
+      "description": "General scripting utilities.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Util/README.md"
+    },
+    {
+      "name": "Visibility",
+      "description": "Object visibility controls, globally or per player.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Visibility/README.md"
+    },
+    {
+      "name": "Watchcat",
+      "description": "Detects stalls and records diagnostic stacks before stopping the server.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Watchcat/README.md"
+    },
+    {
+      "name": "Weapon",
+      "description": "Additional weapon properties and feat mappings.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/Weapon/README.md"
+    },
+    {
+      "name": "WebHook",
+      "description": "Sends webhook requests from module scripts to configured external services.",
+      "url": "https://github.com/nwnxee/unified/tree/1ae87d0234183ab678b5ce6661456c8eca86e498/Plugins/WebHook/README.md"
+    }
+  ],
+  "support_libraries": [
+    "Core",
+    "SWIG_DotNET"
+  ]
+}

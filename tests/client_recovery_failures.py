@@ -100,7 +100,9 @@ class InstallerReliability(unittest.TestCase):
   from worldkeeper.common import Fault
   with tempfile.TemporaryDirectory() as temporary:
    root=Path(temporary);(root/'data').mkdir()
-   installer.recovery_required(root,{'id':'a'*12,'version':'0.8.4'},'0.9.0')
+   with patch.object(installer.os,'chown') as ownership:
+    installer.recovery_required(root,{'id':'a'*12,'version':'0.8.4'},'0.9.0')
+   ownership.assert_called_once_with(root/'data/client-updates',1000,1000)
    agent=SimpleNamespace(root=root/'data')
    self.assertEqual(update_jobs.status(agent)['job']['state'],'recovery_required')
    with self.assertRaises(Fault):update_jobs.guard(agent,'start')

@@ -131,7 +131,8 @@ confirmed. Adequate existing safeguards were not replaced merely to change desig
   These do not imply that website deployment has occurred.
 
 Some initial test containers lacked enough advertised scratch space or audit-tool
-prerequisites; those runs failed. They were corrected as fixture/environment issues
+prerequisites, and the first hosted-CI run exposed a test-only UID assumption;
+those runs failed. They were corrected as fixture/environment issues
 and rerun. No failed run is counted as a pass. Live tests used a private disposable
 Docker daemon, no host Docker socket, no production mounts, no public listener and
 no community game assets. No game server was started or gameplay claim added.

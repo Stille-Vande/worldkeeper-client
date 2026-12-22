@@ -7,6 +7,14 @@ from worldkeeper import world_archive as archive,transfers,access,settings,libra
 from worldkeeper.common import Fault,atomic_json,checksum,read_json
 
 class Transfers(Client):
+ def test_background_export_retains_actor_attribution(self):
+  self.prepared();session=self.admin_session()
+  result=self.wait(self.agent.authorized('transfer_export',{'confirm':True},session['token']))
+  self.assertEqual(result['state'],'complete')
+  events=[read_json(p) for p in (self.root/'history').glob('*.json')]
+  event=next(e for e in events if e['action']=='Worlds exported')
+  self.assertEqual(event['actor'],session['actor']['subject'])
+  self.assertNotIn(session['token'],json.dumps(events))
  def prepared(self):
   w=self.world();home=self.root/'instances/owned-world/home'
   content={'modules/Owned.mod':b'original compiled module','hak/owned.hak':b'original hak','tlk/owned.tlk':b'original tlk','servervault/player/hero.bic':b'character progress','database/world.sqlite3':b'original persistence','saves/game.dat':b'saved game'}

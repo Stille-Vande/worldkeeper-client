@@ -9,12 +9,15 @@ concurrency:
   group: publish-release
   cancel-in-progress: false
 jobs:
-  publish:
+  checks:
+    if: github.repository == 'Stille-Vande/worldkeeper-client' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-      actions: read
+    timeout-minutes: 10
+    outputs:
+      artifact-id: ${{ steps.package.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -22,8 +25,72 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
-      - name: Publish exact reviewed source after successful checks
+      - run: python scripts/build_release.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: package
+        with:
+          name: release-build
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+  attest:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      artifact-id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: provenance
+        with:
+          subject-path: dist/*
+      - name: Include the verification bundle
+        env:
+          BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,shutil
+          from pathlib import Path
+          info=json.loads(Path('dist/release.json').read_text())
+          name=info['filename']
+          if not re.fullmatch(r'worldkeeper-client-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz',name):raise ValueError('Invalid archive name')
+          shutil.copyfile(os.environ['BUNDLE_PATH'],Path('dist')/(name+'.sigstore.json'))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: package
+        with:
+          name: attested-release
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 90
+  publish:
+    needs: attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.attest.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+      - name: Verify identity and publish immutable release assets
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: python scripts/publish_release.py

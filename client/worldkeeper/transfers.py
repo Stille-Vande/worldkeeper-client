@@ -1,5 +1,5 @@
 """Authenticated asynchronous export/import, shared by the host uninstaller."""
-import copy,hashlib,json,os,re,secrets,shutil,threading,time
+import contextvars,copy,hashlib,json,os,re,secrets,shutil,threading,time
 from pathlib import Path
 from .common import Fault,require,safe,ident,read_json,atomic_json,json_paths,checksum,purge_json,remove_json
 from . import world_archive as archive,settings,managed_database,local_modules,nwsync
@@ -24,9 +24,11 @@ def start(agent,row,fn):
  save(agent,row,state='running',message='Preparing '+row['kind'])
  def worker():
   try:fn(agent,row)
-  except Exception as error:save(agent,row,state='failed',message=str(error) if isinstance(error,Fault) else 'Transfer failed; originals are retained. Check free space and retry.')
+  except Exception as error:
+   save(agent,row,state='failed',message=str(error) if isinstance(error,Fault) else 'Transfer failed; originals are retained. Check free space and retry.')
+   agent.audit(None,'World transfer failed',row['id']+' · '+row['kind']+' · '+type(error).__name__)
   finally:agent.transfer_active=bool(getattr(agent,'maintenance_mode',False));agent.busy=False
- threading.Thread(target=worker,daemon=True).start();return {'id':row['id']}
+ threading.Thread(target=contextvars.copy_context().run,args=(worker,),daemon=True).start();return {'id':row['id']}
 
 def export_start(agent,data):
  require(data.get('confirm') is True,'Confirm exporting private world data.')
@@ -70,7 +72,7 @@ def export_job(agent,row):
   details=export_one(agent,w,path,lambda message:save(agent,row,message=message))
   completed.append({'world':world,'name':w['name'],'filename':path.name,**details});save(agent,row,exports=completed)
  save(agent,row,state='complete',message=f'{len(completed)} world exports verified.',exports=completed)
- agent.audit(None,'Worlds exported',str(len(completed))+' private archives verified.')
+ agent.audit(None,'Worlds exported',row['id']+' · '+str(len(completed))+' private archives verified.')
 
 def download(agent,data):
  row=record(agent,data.get('transfer'));require(row['kind']=='export' and row['state']=='complete','Export is not ready.',409)
@@ -166,7 +168,7 @@ def import_job(agent,row):
   inventory=[]
   for rel,path in archive.files(home):
    if rel.split('/')[0] in ROOTS or rel=='settings.tml':
-    md5=hashlib.md5()
+    md5=hashlib.md5(usedforsecurity=False)
     with path.open('rb') as stream:
      for block in iter(lambda:stream.read(archive.CHUNK),b''):md5.update(block)
     f={'path':rel,'sha256':archive.digest(path),'md5':md5.hexdigest(),'bytes':path.stat().st_size};inventory.append(f)

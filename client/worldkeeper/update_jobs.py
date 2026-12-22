@@ -16,10 +16,16 @@ def root(agent):
 def write(path,value):
  require(not path.is_symlink() and not path.parent.is_symlink(),'Unsafe update record.')
  tmp=path.with_name('.'+path.name+'.'+secrets.token_hex(6))
- with tmp.open('x') as out:json.dump(value,out)
- tmp.chmod(0o600)
- if os.geteuid()==0:os.chown(tmp,1000,1000)
- os.replace(tmp,path)
+ try:
+  with tmp.open('x') as out:
+   os.fchmod(out.fileno(),0o600)
+   if os.geteuid()==0:os.fchown(out.fileno(),1000,1000)
+   json.dump(value,out);out.flush();os.fsync(out.fileno())
+  os.replace(tmp,path)
+  directory=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+  try:os.fsync(directory)
+  finally:os.close(directory)
+ finally:tmp.unlink(missing_ok=True)
 
 def record(agent):
  p=root(agent)/'current.json'
@@ -73,7 +79,7 @@ def begin(agent,data):
   'Labels':{LABEL:agent.config['id'],'worldkeeper.service':'updater','worldkeeper.update':key},
   'HostConfig':{'Binds':[str(prefix)+':'+str(prefix)+':rw','/var/run/docker.sock:/var/run/docker.sock:rw'],'NetworkMode':'host','ReadonlyRootfs':True,
    'CapDrop':['ALL'],'CapAdd':['CHOWN','DAC_OVERRIDE','FOWNER'],'SecurityOpt':['no-new-privileges:true'],
-   'Tmpfs':{'/tmp':'rw,noexec,nosuid,size=256m'},'Memory':1024**3,'PidsLimit':256,'RestartPolicy':{'Name':'no'},'LogConfig':{'Type':'json-file','Config':{'max-size':'5m','max-file':'2'}}}}
+   'Tmpfs':{'/tmp':'rw,noexec,nosuid,size=256m','/run/worldkeeper-verifier':'rw,exec,nosuid,size=128m,mode=700'},'Memory':1024**3,'PidsLimit':256,'RestartPolicy':{'Name':'no'},'LogConfig':{'Type':'json-file','Config':{'max-size':'5m','max-file':'2'}}}}
  agent.docker.call('POST','/containers/create?'+urlencode({'name':name}),body)
  write(root(agent)/'current.json',row)
  try:agent.docker.call('POST','/containers/'+name+'/start')

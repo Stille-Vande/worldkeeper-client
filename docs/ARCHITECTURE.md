@@ -1,5 +1,10 @@
 # Architecture and network behavior
 
+See also the detailed [external destination inventory](NETWORK.md),
+[release trust model](RELEASES.md), [recovery procedures](RECOVERY.md), and
+[executed engineering review](AUDIT.md). Release authenticity is independent of
+runtime filesystem integrity and module gameplay validation.
+
 Worldkeeper is a local Linux/Docker control plane with a separately hosted public module catalog. One installation can retain multiple stopped or archived worlds and run one active game on UDP 5121.
 
 | Container | Purpose | Access |

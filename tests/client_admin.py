@@ -1,5 +1,5 @@
 """Owned portable-admin fixtures: no existing containers or external databases."""
-import hashlib,json,sys,tempfile,time,unittest
+import hashlib,io,json,sys,tempfile,time,unittest
 from pathlib import Path
 from unittest.mock import patch
 from tests.hosting_client import Client
@@ -112,15 +112,12 @@ class Administration(Client):
   with patch.object(self.docker,'call',side_effect=caught.exception),self.assertRaises(Fault):self.agent.start(w)
   report=json.loads((self.root/'engine-cpus.json').read_text());self.assertNotIn(39,report['cpus'])
  def test_updates_are_fixed_origin_bounded_and_report_stale_failures(self):
-  class Response:
-   status_code=200
-   def __enter__(self):return self
-   def __exit__(self,*args):pass
-   def iter_content(self,size):yield json.dumps({'version':'99.0.0','filename':'worldkeeper-client-99.0.0.tar.gz','sha256':'a'*64,'bytes':3000,'platform':'linux-x86_64','notes':['Owned release']}).encode()
-  with patch.object(updates.requests.Session,'get',return_value=Response()) as get:
-   result=updates.check(self.agent,'0.2.0',True);self.assertTrue(result['available']);self.assertEqual(get.call_args.args[0],updates.URL);self.assertFalse(get.call_args.kwargs['allow_redirects'])
-   self.assertIn('sudo python3 install.py',result['command']);self.assertNotIn('install.sh',result['command'])
-  with patch.object(updates.requests.Session,'get',side_effect=updates.requests.RequestException()),patch.object(updates.time,'time',return_value=time.time()+4000):
+  class Response(io.BytesIO):status=200
+  response=Response(json.dumps({'version':'99.0.0','filename':'worldkeeper-client-99.0.0.tar.gz','sha256':'a'*64,'bytes':3000,'platform':'linux-x86_64','notes':['Owned release']}).encode())
+  with patch.object(updates.release_io,'open_url',return_value=response) as get:
+   result=updates.check(self.agent,'0.2.0',True);self.assertTrue(result['available']);self.assertEqual(get.call_args.args[0],updates.URL)
+   self.assertIn('python3 install.py',result['command']);self.assertNotIn('sudo python3',result['command']);self.assertNotIn('install.sh',result['command'])
+  with patch.object(updates.release_io,'open_url',side_effect=OSError('fixture unavailable')),patch.object(updates.time,'time',return_value=time.time()+4000):
    result=updates.check(self.agent,'0.2.0',True);self.assertTrue(result['error']);self.assertEqual(result['latest'],'99.0.0')
 
 if __name__=='__main__':unittest.main()

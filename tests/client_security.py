@@ -22,7 +22,7 @@ class Security(Client):
    finally:finish.set();worker.join(3)
   self.assertEqual(errors,[])
  def test_failed_release_checks_are_cached_and_concurrent_checks_rejected(self):
-  with patch.object(updates.requests,'Session',side_effect=updates.requests.RequestException) as http:
+  with patch.object(updates.release_io,'open_url',side_effect=OSError('fixture unavailable')) as http:
    for _ in range(3):self.assertTrue(updates.check(self.agent,'0.6.4',True)['error'])
    self.assertEqual(http.call_count,1)
   self.agent.update_lock.acquire()
@@ -31,20 +31,14 @@ class Security(Client):
   finally:self.agent.update_lock.release()
  def test_release_response_is_bounded_while_streaming_and_closed(self):
   class Response:
-   status_code=200;closed=False;reads=0
+   status=200;closed=False;reads=0
    def __enter__(self):return self
    def __exit__(self,*args):self.closed=True
-   def iter_content(self,size):
+   def read(self,size):
     assert size==4096
-    for _ in range(1000):self.reads+=1;yield b'x'*size
+    self.reads+=1;return b'x'*size
   response=Response()
-  class HTTP:
-   trust_env=True
-   def __enter__(self):return self
-   def __exit__(self,*args):pass
-   def get(self,url,**options):
-    assert not self.trust_env and options['stream'] and not options['allow_redirects'];return response
-  with patch.object(updates.requests,'Session',return_value=HTTP()):result=updates.check(self.agent,'0.6.3')
+  with patch.object(updates.release_io,'open_url',return_value=response):result=updates.check(self.agent,'0.6.3')
   self.assertTrue(result['error']);self.assertEqual(response.reads,5);self.assertTrue(response.closed)
  def test_interpreter_plugins_are_rejected_before_game_mutation(self):
   w=self.world()

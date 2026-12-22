@@ -12,11 +12,12 @@ clone and inspect the client source:
 ```sh
 git clone https://github.com/Stille-Vande/worldkeeper-client.git
 cd worldkeeper-client
-sudo python3 install.py
+python3 install.py
 ```
 
-The checkout's root installer runs its bundled `client/install.py`. Administrative
-access is required to create private installation directories and Docker resources.
+The checkout's root installer downloads and authenticates the same published
+GitHub release as the generated website bootstrap. It requests administrative
+access after verification to create private installation directories and Docker resources.
 It does not install Docker, change the firewall, or modify unrelated containers.
 Worldkeeper code is GPL-3.0-only; community content and upstream dependencies retain
 their own licenses. LICENSE and third-party notices are included in installed releases.
@@ -339,3 +340,7 @@ guarantee that all code is safe.
 ### Compact navigation (0.8.2)
 
 My servers stays directly accessible. Library contains the catalogs, your modules and favorites; Operations contains provisioning, downloads, export/import and activity; Administration contains databases, users, encryption and client updates. Groups expand one at a time and follow the current page. Pages and empty groups without access are hidden. On smaller screens, use the header menu; Escape or the backdrop closes it. Navigation stays hidden during initial setup and sign-in.
+
+## Authenticated releases and audit details
+
+See [release verification](../docs/RELEASES.md), [external network destinations](../docs/NETWORK.md), [recovery](../docs/RECOVERY.md) and the [engineering audit](../docs/AUDIT.md). Legacy installations retain their data and accounts but are not automatically marked verified. Use the new verified bootstrap once to establish provenance. Client & updates exposes the installation record without implying a runtime or host security scan.

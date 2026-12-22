@@ -1,60 +1,62 @@
 #!/usr/bin/env python3
-"""Maintainer release request on main; no PR trigger or arbitrary package URL."""
-import hashlib,json,os,re,subprocess,time,urllib.request
+"""Publish already-built, attested artifacts. Never build inside this job."""
+import json,os,re,subprocess,sys,tempfile
 from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'client'))
+from worldkeeper import release_io,release_verify
+REPO='Stille-Vande/worldkeeper-client'
 
 def command(*args):return subprocess.check_output(args,text=True).strip()
 def api(path):return json.loads(command('gh','api',path))
+def require(value,message):
+ if not value:raise ValueError(message)
+
+def validate(folder,commit):
+ info=release_io.metadata(json.loads((folder/'release.json').read_text()))
+ require(info.get('commit')==commit,'Release must match the exact workflow source commit')
+ names={info['filename'],'release.json','SHA256SUMS','install.py','install.sh','uninstall.py',info['filename']+'.sigstore.json'}
+ require({p.name for p in folder.iterdir()}==names and all(p.is_file() and not p.is_symlink() for p in folder.iterdir()),'Unexpected release assets')
+ checks={}
+ for line in (folder/'SHA256SUMS').read_text().splitlines():
+  match=re.fullmatch(r'([a-f0-9]{64})  ([A-Za-z0-9_.-]+)',line)
+  require(match and match[2] not in checks,'Invalid release checksum inventory');checks[match[2]]=match[1]
+ require(set(checks)==names-{'SHA256SUMS',info['filename']+'.sigstore.json'},'Incomplete release checksum inventory')
+ for name,digest in checks.items():require(release_verify.digest(folder/name)==digest,'Changed release artifact: '+name)
+ with tempfile.TemporaryDirectory(prefix='worldkeeper-publish-') as tmp:
+  release_verify.verify(folder/info['filename'],info,folder/(info['filename']+'.sigstore.json'),Path(tmp))
+  checksums=folder/'SHA256SUMS'
+  release_verify.verify(checksums,info|{'sha256':release_verify.digest(checksums),'bytes':checksums.stat().st_size},folder/(info['filename']+'.sigstore.json'),Path(tmp))
+ return info,sorted(folder/name for name in names)
+
 def main():
-    request=json.loads(Path('.github/release.json').read_text())
-    assert set(request)=={'version','commit','prerelease'}
-    version,commit=request['version'],request['commit']
-    assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version)
-    assert re.fullmatch(r'[0-9a-f]{40}',commit) and type(request['prerelease']) is bool
-    repo=os.environ['GH_REPO'];assert repo=='Stille-Vande/worldkeeper-client'
-    # A maintainer records the exact source commit. Passing PR checks are insufficient.
-    for _ in range(90):
-        runs=api(f'repos/{repo}/actions/runs?head_sha={commit}&event=push')['workflow_runs']
-        checks=[r for r in runs if r['name']=='Client checks' and r['head_branch']=='main' and r['head_repository']['full_name']==repo]
-        if checks:
-            latest=max(checks,key=lambda r:r['id'])
-            if latest['status']=='completed':
-                assert latest['conclusion']=='success','Client checks must pass';break
-        time.sleep(10)
-    else:raise RuntimeError('Timed out waiting for successful main-branch checks')
-    command('git','fetch','--depth=1','origin',commit)
-    command('git','checkout','--detach',commit)
-    command('python','scripts/build_release.py')
-    info=json.loads(Path('dist/release.json').read_text());assert info['version']==version
-    files=[Path('dist')/info['filename'],Path('dist/release.json'),Path('dist/SHA256SUMS')]
-    assert hashlib.sha256(files[0].read_bytes()).hexdigest()==info['sha256']
-    tag='v'+version
-    releases=api(f'repos/{repo}/releases?per_page=100')
-    existing=next((r for r in releases if r['tag_name']==tag),None)
-    if existing:
-        assert existing['target_commitish']==commit,'Never replace a release with different source'
-        assets={a['name']:a for a in existing['assets']}
-        for file in files:
-            asset=assets[file.name]
-            with urllib.request.urlopen(asset['browser_download_url'],timeout=60) as response:data=response.read(file.stat().st_size+1)
-            assert data==file.read_bytes(),'Never replace published release bytes'
-        command('gh','release','edit',tag,'--prerelease='+str(request['prerelease']).lower())
-        if not request['prerelease']:command('gh','release','edit',tag,'--latest')
-    else:
-        notes=Path('/tmp/worldkeeper-release-notes.md')
-        notes.write_text('Install from a Git checkout with `sudo python3 install.py`. Use **Client & updates** for subsequent published releases; use `uninstall.py` for export and removal.\n\n'+ '\n'.join('- '+n for n in info['notes'])+'\n\nCommunity modules and saves are not included in this source package. See the repository documentation for helper privileges and recovery limits.\n')
-        args=['gh','release','create',tag,*map(str,files),'--target',commit,'--title','Worldkeeper '+version,'--notes-file',str(notes)]
-        if request['prerelease']:args+=['--prerelease']
-        else:args+=['--latest']
-        command(*args)
-    if version=='0.8.1' and not request['prerelease']:
-        # The initial preview is retained immutably, with a clear migration notice.
-        preview=next((r for r in releases if r['tag_name']=='v0.8.0' and r['prerelease']),None)
-        if preview:
-            note=Path('/tmp/worldkeeper-preview-notice.md')
-            warning='**Superseded preview: use 0.8.1 or newer.** If you installed 0.8.0, clone the current repository and run `sudo python3 install.py` once before using UI updates. This preview had update packaging and recovery permission defects; its files are retained for release history.\n\n'
-            original=preview.get('body') or ''
-            note.write_text(warning+original if not original.startswith('**Superseded preview:') else original)
-            command('gh','release','edit','v0.8.0','--title','Worldkeeper 0.8.0 — superseded preview','--notes-file',str(note))
-    print('Published '+tag+(' as a pre-release' if request['prerelease'] else ' as the latest release'))
+ require(os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('GITHUB_REF')=='refs/heads/main' and os.environ.get('GITHUB_REPOSITORY')==REPO,'Only the official main-branch workflow can publish')
+ commit=os.environ.get('GITHUB_SHA','');require(re.fullmatch('[a-f0-9]{40}',commit),'Invalid workflow commit')
+ require(command('git','rev-parse','HEAD')==commit,'Publisher checkout differs from its workflow identity')
+ request=json.loads((ROOT/'.github/release.json').read_text());require(set(request)=={'version','prerelease'} and type(request['prerelease']) is bool,'Invalid release approval')
+ info,files=validate(ROOT/'dist',commit);require(info['version']==request['version'],'Release version differs from approval')
+ tag='v'+info['version'];releases=api(f'repos/{REPO}/releases?per_page=100');existing=next((v for v in releases if v['tag_name']==tag),None)
+ if existing:
+  require(existing['target_commitish']==commit,'Never replace a release from different source')
+  assets={a['name']:a for a in existing['assets']}
+  for path in files:
+   asset=assets.get(path.name)
+   if asset:
+    # gh fetches private draft assets; public assets use the same scoped downloader.
+    if existing['draft']:
+     raw=subprocess.check_output(['gh','api','-H','Accept: application/octet-stream',f'repos/{REPO}/releases/assets/'+str(asset['id'])])
+    else:raw=release_io.download(asset['browser_download_url'],release_io.MAX_ARCHIVE)
+    require(raw==path.read_bytes(),'Never replace published artifact bytes')
+   else:
+    require(existing['draft'],'Published release is missing an asset; do not mutate it')
+    command('gh','release','upload',tag,str(path),'--repo',REPO)
+  if not existing['draft']:
+   print('Published release already matches; no changes made');return
+ else:
+  with tempfile.TemporaryDirectory(prefix='worldkeeper-notes-') as tmp:
+   notes=Path(tmp)/'notes.md';notes.write_text('Install from the GitHub checkout with `python3 install.py`. This release includes authenticated build provenance and versioned bootstrap scripts. See CHANGELOG.md, docs/AUDIT.md and docs/RELEASES.md for validation evidence and migration guidance.\n\nCommunity modules, credentials and player data are not included.\n')
+   command('gh','release','create',tag,*map(str,files),'--repo',REPO,'--draft','--target',commit,'--title','Worldkeeper '+info['version'],'--notes-file',str(notes))
+ args=['gh','release','edit',tag,'--repo',REPO,'--draft=false','--prerelease='+str(request['prerelease']).lower()]
+ if not request['prerelease']:args+=['--latest']
+ command(*args);print('Published '+tag+' from '+commit)
 if __name__=='__main__':main()

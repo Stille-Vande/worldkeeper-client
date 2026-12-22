@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.0 — authenticated releases and recovery review
+
+- Make the GitHub release archive the common installation/update source. Publish the generated shell/Python bootstraps, canonical uninstaller, release builder and website mirror utility together.
+- Check GitHub build attestations with the pinned official verifier and exact repository, owner, workflow and commit identities. Verify before elevation and repeat verification after copying into private root staging.
+- Add explicit version selection, verification-only mode, safe bounded archive handling and durable installation provenance. Legacy/source installations remain UNKNOWN or UNVERIFIED; no existing trust claim is upgraded automatically.
+- Build deterministic archives from clean tracked Git source. Separate read-only checks/build, attestation and publishing permissions; attest the archive and release assets before publication.
+- Verify recovery copies, preserve source on repeated installation, harden privileged temporary writes, persist maintenance state, and block mutations after unverified recovery. Check worker, console and JavaScript health before success.
+- Preserve the acting account in background jobs, and record safe failure identifiers. Add installation, publisher, archive, authorization, recovery and data-preservation regression coverage.
+- Document external connections, Docker authority, verification guarantees, backups, scan limitations and legacy migration. No changes to module content, gameplay, ports or original save formats.
+
+For executed checks and remaining limitations, see [the engineering audit](docs/AUDIT.md).
+
+## 0.8.4
+
+- Correct the provisioning lookup HTTP method and preserve the selected edition while loading defaults.
+- Add regression coverage for local authentication and browser selection behavior.
+
+## 0.8.3
+
+- Resolve human-readable module names before provisioning and honor catalog plugin requirements.
+- Preserve original module resources while improving suggested server names and browser lookup behavior.
+
 ## 0.8.2
 
 - Group navigation into My servers, Library, Operations and Administration, with one expandable group at a time.

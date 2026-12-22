@@ -22,21 +22,21 @@ Requires Linux **x86-64**, Python 3.9 or newer, Docker Engine and the Docker Com
 ```sh
 git clone https://github.com/Stille-Vande/worldkeeper-client.git
 cd worldkeeper-client
-# Review the source before running the installer with administrative privileges.
-sudo python3 install.py
+# Review the source; verification happens before sudo is requested.
+python3 install.py
 ```
 
 By default, open **https://127.0.0.1:5121** on the host. The installation generates a local certificate; verify/trust it or install your own certificate. Use the one-time key in `/opt/worldkeeper/access.txt` to create your local administrator account. Subsequent sign-ins use your local username and password. Public module downloads need no account.
 
 After setup, update through **Client & updates**. Existing installations older than 0.8.1 need a one-time installation from the current Git checkout before using the UI updater. Remove the installation with **uninstall.py**, which offers exports and a recovery backup. For LAN/headless access, encryption, NWSync and recovery, follow the [administration manual](client/README.md). NWSync is disabled by default. Your own modules, credentials and saves stay local.
 
-The root `install.py` installs the bundled source in this checkout. UI updates download only published releases from this repository and verify their checksums. Installation/update builds Docker images and needs Internet access. Stop worlds and finish other jobs before updating.
+The root `install.py` and generated website bootstrap install the same published GitHub release. Authenticated releases include verified build provenance; explicit developer installs use `--from-source` and are labeled UNVERIFIED. See [release verification and legacy migration](docs/RELEASES.md). Installation/update builds Docker images and needs Internet access. Stop worlds and finish other jobs before updating.
 
 ## Understand the trust boundary
 
 The management worker controls Docker and therefore has effective host-administrator privileges. The worker and the temporary update helper receive the Docker socket. Game, database, console and NWSync containers do not.
 
-The stack publishes only TCP/UDP 5121, but it is **not offline or outbound-network isolated**. Catalogs, downloads, updates, image/package builds and game services need external connections. See [architecture and network behavior](docs/ARCHITECTURE.md), the [manual](client/README.md#network-and-trust-disclosure), and [security reporting](SECURITY.md).
+The stack publishes only TCP/UDP 5121, but it is **not offline or outbound-network isolated**. Catalogs, downloads, updates, image/package builds and game services need external connections. See [architecture](docs/ARCHITECTURE.md), the [external destination inventory](docs/NETWORK.md), [recovery guidance](docs/RECOVERY.md), the [manual](client/README.md#network-and-trust-disclosure), and [security reporting](SECURITY.md).
 
 Tests and security scans reduce risk; they do not prove that software contains no vulnerabilities. This repository contains client source and synthetic tests, not production credentials, security incident reports, game assets or the community module archive.
 

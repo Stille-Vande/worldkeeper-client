@@ -20,3 +20,5 @@ Dockerfiles reference upstream images and install dependencies separately. Their
 Alpine/Debian container packages carry their individual notices and licenses in their images and upstream distributions. Image references and build instructions do not grant additional rights to the NWN engine or community content. Consult upstream notices before redistributing images or assets.
 
 `client/runtime/nwscript/nh_bridge.nss` and its compiled companion are Worldkeeper's own bridge; the corresponding source is included. No community module archive is included in this repository.
+
+Release verification downloads a digest-pinned [GitHub CLI](https://github.com/cli/cli) into private temporary storage. Its upstream license applies. The binary is not bundled in Worldkeeper's archive. Development/CI uses [Gitleaks](https://github.com/gitleaks/gitleaks), [pip-audit](https://github.com/pypa/pip-audit) and [Bandit](https://github.com/PyCQA/bandit); these are not runtime services.

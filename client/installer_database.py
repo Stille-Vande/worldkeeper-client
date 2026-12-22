@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 def upgrade(root,cfg,run,write):
  from worldkeeper.docker_api import Docker
- from worldkeeper import managed_database
+ from worldkeeper import managed_database,snapshots
  docker=Docker();name='wkc-'+cfg['id']+'-mariadb';old=docker.inspect(name)
  if not old or old['Image']==cfg['database_image']:return None
  labels=old.get('Config',{}).get('Labels',{})
@@ -23,7 +23,8 @@ def upgrade(root,cfg,run,write):
  oldname=name+'-rollback-'+secrets.token_hex(4);receipt={'name':name,'old_name':oldname,'backup':str(backup),'data':str(data)}
  run('docker','compose','-f',str(root/'compose.json'),'stop','agent','console','edge');run('docker','stop','-t','60',name)
  try:
-  run('cp','-a','--reflink=auto','--',str(data),str(backup/'data'));run('docker','rename',name,oldname)
+  run('cp','-a','--reflink=auto','--',str(data),str(backup/'data'))
+  snapshots.write(backup/'inventory.json',snapshots.verify_copy(data,backup/'data'));run('docker','rename',name,oldname)
   agent=SimpleNamespace(root=root/'data',config=cfg);docker.call('POST','/containers/create?name='+name,managed_database.body(agent));docker.call('POST','/containers/'+name+'/start')
   deadline=time.monotonic()+120
   while time.monotonic()<deadline:
@@ -42,6 +43,8 @@ def upgrade(root,cfg,run,write):
 
 def rollback(receipt,run):
  from worldkeeper.docker_api import Docker
+ from worldkeeper import snapshots
  docker=Docker();name=receipt['name'];data=pathlib.Path(receipt['data']);backup=pathlib.Path(receipt['backup'])
+ expected=json.loads((backup/'inventory.json').read_text());snapshots.verify(backup/'data',expected)
  if docker.inspect(name):run('docker','rm','-f',name)
- data.rename(backup/'failed-data');run('cp','-a','--reflink=auto','--',str(backup/'data'),str(data));run('docker','rename',receipt['old_name'],name);run('docker','start',name)
+ data.rename(backup/'failed-data');run('cp','-a','--reflink=auto','--',str(backup/'data'),str(data));snapshots.verify(data,expected);run('docker','rename',receipt['old_name'],name);run('docker','start',name)

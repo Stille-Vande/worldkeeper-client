@@ -30,6 +30,13 @@
     const v=await api('updates'+(force?'?force=true':''));if(mine!==generation)return;
     status.replaceChildren(el('p','Installed: '+v.installed+(v.latest?' · Latest: '+v.latest:'')),el('p',v.error||(v.available?'An update is available.':'Your client is up to date.'),v.error?'error':undefined));
     if(v.checked_at)status.append(el('p','Last checked: '+new Date(v.checked_at*1000).toLocaleString()));
+    const provenance=v.provenance||{status:'UNKNOWN'},integrity=el('details');
+    integrity.append(el('summary','Installation details · '+provenance.status));
+    integrity.append(el('p',provenance.message||provenance.method||'No release verification record is available.'));
+    for(const [label,key] of [['Source commit','commit'],['Release archive SHA-256','archive_sha256'],['Installed at','installed_at']])if(provenance[key])integrity.append(el('p',label+': '+provenance[key]));
+    integrity.append(el('p','The worker and temporary updater control Docker and have host-administrator authority.'),el('p','Release verification checks the installed archive. It does not scan current application files, the host, or community modules.'));
+    if(v.job?.recovery_snapshot){const backup=v.job.recovery_snapshot;integrity.append(el('p','Last update snapshot: '+(backup.verified?'content and ownership verified':'created')+'. Restoration '+(backup.restored_at?'completed '+new Date(backup.restored_at*1000).toLocaleString():'has not been tested for this snapshot')+'.'));}
+    status.append(integrity);
     if(v.notes?.length){const list=el('ul');for(const note of v.notes)list.append(el('li',note));status.append(list);}
     for(const reason of v.blockers||[])status.append(el('p',reason));
     if(v.available&&K.can('host.update_install')){const button=el('button','Review update','primary');button.disabled=!!v.error||v.active||(v.blockers||[]).length>0||!v.artifact||v.job?.state==='recovery_required';button.onclick=()=>install(v);status.append(button);}

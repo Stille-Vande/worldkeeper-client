@@ -1,5 +1,5 @@
 """Owner-supplied local modules. Bounded data import; never execute archive installers."""
-import copy,hashlib,io,json,os,re,secrets,shutil,stat,struct,threading,time,zipfile
+import contextvars,copy,hashlib,io,json,os,re,secrets,shutil,stat,struct,threading,time,zipfile
 from pathlib import Path,PurePosixPath
 from .common import json_paths,remove_json,json_exists,json_mtime,purge_json,Fault,require,safe,read_json,atomic_json,checksum
 from . import settings
@@ -96,20 +96,20 @@ def inspect_file(agent,info,name,index):
   require(len(header)==20 and header[:8]==b'TLK V3.0','Invalid talk table: '+name);count,offset=struct.unpack_from('<II',header,12);require(count<=1000000 and 20+count*40<=offset<=info['bytes'],'Invalid talk-table directory: '+name)
  return row
 
-def zip_limits(path):
+def zip_limits(path,max_files=MAX_FILES):
  with path.open('rb') as stream:
   size=path.stat().st_size;stream.seek(max(0,size-65557));tail=stream.read();pos=tail.rfind(b'PK\x05\x06');require(pos>=0 and pos+22<=len(tail),'Invalid ZIP directory.')
   disk,cd_disk,on_disk,count,cd_size,cd_offset,comment=struct.unpack_from('<4H2IH',tail,pos+4);require(disk==cd_disk==0 and pos+22+comment==len(tail),'Multi-volume or malformed ZIP packages are unsupported.')
   if count==65535 or cd_size==0xffffffff or cd_offset==0xffffffff:
    loc=max(0,size-65557)+pos-20;require(loc>=0,'Invalid ZIP64 directory.');stream.seek(loc);b=stream.read(20);require(b[:4]==b'PK\x06\x07','Invalid ZIP64 locator.');disk,off,disks=struct.unpack_from('<IQI',b,4);require(disk==0 and disks==1,'Multi-volume ZIP64 is unsupported.');stream.seek(off);b=stream.read(56);require(len(b)==56 and b[:4]==b'PK\x06\x06','Invalid ZIP64 record.');count,cd_size,cd_offset=struct.unpack_from('<QQQ',b,32)
-  require(count<=MAX_FILES and cd_size<=32*1024**2 and cd_offset+cd_size<=size,'ZIP directory exceeds the import limits.')
+  require(count<=max_files and cd_size<=32*1024**2 and cd_offset+cd_size<=size,'ZIP directory exceeds the import limits.')
 
 def scan(agent,data):
  row=read(agent,data.get('id'));require(row['state'] in ('uploading','review','failed','interrupted'),'This import cannot be scanned.',409)
  require(row['uploads'] and all(u['complete'] for u in row['uploads']),'Finish uploading every file before reviewing.')
  require(not agent.busy,'Wait for the current import or provisioning job.',409)
  row.update(state='processing',message='Indexing local files…',updated_at=time.time());write(agent,row);agent.busy=True
- threading.Thread(target=scan_worker,args=(agent,row['id']),daemon=True).start();return {'ok':True}
+ threading.Thread(target=contextvars.copy_context().run,args=(scan_worker,agent,row['id']),daemon=True).start();return {'ok':True}
 
 def scan_worker(agent,key):
  row=read(agent,key);files=[];notes=[];total=0

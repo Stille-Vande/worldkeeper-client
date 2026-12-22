@@ -1,7 +1,6 @@
 """Read-only release checks against the fixed official distribution endpoint."""
 import json,re,time,shlex
-import requests
-from . import release_io
+from . import release_io,provenance
 from .common import Fault,require,read_json,atomic_json
 URL=release_io.LATEST
 def version(value):
@@ -17,10 +16,10 @@ def _check(agent,installed,force=False):
   try:
    value=release_io.metadata(json.loads(release_io.download(URL,16384)))
    result={'latest':value['version'],'checked_at':time.time(),'notes':value['notes'],'artifact':value,'error':None};atomic_json(path,result)
-  except (requests.RequestException,ValueError,Fault):
+  except (OSError,ValueError,Fault):
    result=saved|{'checked_at':time.time(),'error':'Could not check for updates. Your installed client remains usable.'};atomic_json(path,result)
  result['installed']=installed;result['available']=bool(result.get('latest') and version(result['latest'])>version(installed))
- result['command']='git clone https://github.com/Stille-Vande/worldkeeper-client.git\ncd worldkeeper-client\nsudo python3 install.py'
+ result['command']='git clone https://github.com/Stille-Vande/worldkeeper-client.git\ncd worldkeeper-client\npython3 install.py'
  prefix=agent.config.get('host_data','/opt/worldkeeper/data').rsplit('/',1)[0]
  if prefix!='/opt/worldkeeper':result['command']+=' --prefix '+shlex.quote(prefix)
- result['website']='https://client.dungeon-master.ai';result['repository']=release_io.REPOSITORY;return result
+ result['website']='https://client.dungeon-master.ai';result['repository']=release_io.REPOSITORY;result['provenance']=provenance.inspect();return result

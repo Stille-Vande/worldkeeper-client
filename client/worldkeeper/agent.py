@@ -1,5 +1,5 @@
 """Private local worker: fixed operations on this installation's containers only."""
-import collections,hashlib,http.server,json,os,re,secrets,shutil,socket,socketserver,struct,threading,time
+import contextvars,collections,hashlib,http.server,json,os,re,secrets,shutil,socket,socketserver,struct,threading,time
 from pathlib import Path
 from urllib.parse import urlencode
 from .common import json_paths,remove_json,json_exists,json_mtime,purge_json,Fault,require,atomic_json,read_json,ident,safe,checksum
@@ -7,7 +7,7 @@ from .docker_api import Docker
 from .downloads import Repository,validate_manifest
 from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs
 
-VERSION='0.8.4';LABEL='worldkeeper.installation'
+VERSION='0.9.0';LABEL='worldkeeper.installation'
 CPU_SLEEP='server.tweaks.power-saving.clients-required-to-disable'
 BASELINE={CPU_SLEEP:255,'server.tweaks.use-threaded-timers':False,'server.tweaks.2da-engine-cache-size':1000,'server.tweaks.2da-user-cache-size':1000,'server.vault.backup-server-characters':True,'server.autosave.enabled':False,'server.autosave.interval':0,'taskmanager.threadpool.max-size':2}
 CORE={'max_players':(1,96),'pvp':(0,2),'difficulty':(1,4),'min_level':(1,40),'max_level':(1,40)}
@@ -128,7 +128,7 @@ class Agent:
    cap=self.capacity();overhead=1 if plan['manifest']['manifest']['requirements']['database']=='mariadb' and not managed_database.engine(self) else 0
    require(plan['cpus'] in cap['core_slots'] and (self.config.get('single_game_port') or plan['port'] not in cap['used_ports']) and plan['memory_gib']+overhead<=cap['memory_available_gib'],'Capacity changed. Review again.',409)
    job={'id':secrets.token_hex(16),'world':plan['id'],'state':'running','message':'Preparing deployment','at':time.time(),'plan':plan};self.busy=True;remove_json(path);atomic_json(self.root/'jobs'/(job['id']+'.json'),job)
-   threading.Thread(target=self.install,args=(job,),daemon=True).start();return {'job':job['id']}
+   threading.Thread(target=contextvars.copy_context().run,args=(self.install,job),daemon=True).start();return {'job':job['id']}
  def progress(self,job,message,**values):job.update(message=message,updated_at=time.time(),**values);atomic_json(self.root/'jobs'/(job['id']+'.json'),job)
  def install(self,job):
   try:
@@ -153,12 +153,13 @@ class Agent:
     w=self.world(job['world']);w['phase']='failed';self.write(w)
    except Fault:pass
    self.progress(job,str(error) if isinstance(error,Fault) else 'Provisioning interrupted. Retry resumes the saved files.',state='failed')
+   self.audit(None,'Provisioning failed','Job '+job['id']+'; error type '+type(error).__name__)
   finally:self.busy=False
  def retry(self,data):
   key=data.get('job');require(isinstance(key,str) and re.fullmatch('[a-f0-9]{32}',key),'Invalid job.')
   with self.lock:
    require(not self.busy,'Another provisioning job is running.',409);job=read_json(self.root/'jobs'/(key+'.json'));require(job and job['state'] in ('failed','interrupted'),'This job cannot be retried.',409)
-   job['state']='running';self.busy=True;self.progress(job,'Resuming deployment');threading.Thread(target=nwsync.run_job if job.get('kind')=='nwsync' else self.install,args=((self,job) if job.get('kind')=='nwsync' else (job,)),daemon=True).start();return {'job':key}
+   job['state']='running';self.busy=True;self.progress(job,'Resuming deployment');threading.Thread(target=contextvars.copy_context().run,args=((nwsync.run_job,self,job) if job.get('kind')=='nwsync' else (self.install,job)),daemon=True).start();return {'job':key}
  def prepare_settings(self,w):
   return game_settings.prepare(self,w)
  def start(self,w):

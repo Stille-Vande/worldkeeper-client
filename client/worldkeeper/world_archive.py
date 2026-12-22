@@ -56,6 +56,8 @@ def write_archive(target,metadata,payload):
 def inspect_archive(path,destination=None):
  """Validate exact inventory, limits, types and every hash before activation."""
  try:
+  from .local_modules import zip_limits
+  zip_limits(path,MAX_FILES+1)
   with zipfile.ZipFile(path) as z:
    entries=z.infolist();require(len(entries)<=MAX_FILES+1,'Too many archive entries.')
    seen={};total=0

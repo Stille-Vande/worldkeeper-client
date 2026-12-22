@@ -80,6 +80,13 @@ class Store:
    with tarfile.open(archive,'w:gz') as tar:
     os.chmod(archive,0o600)
     for key,_,_ in files:tar.add(self.root/key,arcname=key,recursive=False)
+   # Re-read the closed archive before committing SQL or deleting legacy JSON.
+   recovered={}
+   with tarfile.open(archive,'r:gz') as tar:
+    for member in tar:
+     require(member.isfile() and member.name in inventory and member.name not in recovered and member.size<=16*1024**2,'Invalid migration backup.',409)
+     recovered[member.name]=hashlib.sha256(tar.extractfile(member).read()).hexdigest()
+   require(recovered==inventory,'Migration backup verification failed; original files are retained.',409)
    with self.lock:
     conn=self.connect();conn.begin()
     try:

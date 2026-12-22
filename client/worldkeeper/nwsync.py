@@ -102,7 +102,7 @@ def build(agent,w,progress=lambda message:None):
   else:raise Fault('NWSync build exceeded 30 minutes.',409)
   require(info['State']['ExitCode']==0,'NWSync could not build these HAK/TLK files. Check their format and the 15 MiB resource limit. Player-file downloads are retained.',409)
   manifests=[p for p in (output/'manifests').glob('*') if re.fullmatch('[a-f0-9]{40}',p.name)]
-  require(len(manifests)==1 and hashlib.sha1(manifests[0].read_bytes()).hexdigest()==manifests[0].name,'NWSync manifest verification failed.',409)
+  require(len(manifests)==1 and hashlib.sha1(manifests[0].read_bytes(),usedforsecurity=False).hexdigest()==manifests[0].name,'NWSync manifest verification failed.',409)
   require(fingerprint(files)==before,'Player content changed during the build. Rebuild downloads.',409)
   destination=public(agent,w);destination.mkdir(parents=True,exist_ok=True);total=0
   for source in sorted(output.rglob('*'),key=lambda p:p.parts[-2]=='manifests'):

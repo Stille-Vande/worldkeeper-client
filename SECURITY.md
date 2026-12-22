@@ -1,5 +1,10 @@
 # Security policy
 
+The [engineering audit](docs/AUDIT.md) records the review scope, executed checks,
+remaining trust boundaries and limitations. [Release verification](docs/RELEASES.md)
+explains how to authenticate published software and why a checksum alone is not
+publisher authentication. No scan or attestation is a guarantee of complete security.
+
 Please report suspected vulnerabilities privately using [GitHub's private vulnerability reporting form](https://github.com/Stille-Vande/worldkeeper-client/security/advisories/new).
 
 Do not put credentials, private modules, player data, working exploit instructions or infrastructure details in public issues. Include the affected client version, impact and a minimal reproduction using synthetic data in the private report. Coordinate any public disclosure after assessment and remediation.

@@ -94,7 +94,7 @@ def exports(root,cfg,target):
  return value['id']
 def recovery(root,target,export_id):
  """Cold safety copy also keeps unprovisioned imports, cache and local accounts."""
- dest=target/'installation-recovery.zip';records=[];skipped=[]
+ dest=target/'installation-recovery.zip';records=[];directories=[];skipped=[]
  with dest.open('xb') as out:
   os.chmod(dest,0o600)
   with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=3,allowZip64=True) as z:
@@ -106,10 +106,11 @@ def recovery(root,target,export_id):
      require(not stat.S_ISLNK(s.st_mode),'Recovery contains a symbolic link. Nothing will be removed.')
      if stat.S_ISSOCK(s.st_mode):skipped.append(rel);continue
      require(stat.S_ISREG(s.st_mode) or stat.S_ISDIR(s.st_mode),'Recovery contains an unsupported special file. Nothing will be removed.')
-     if stat.S_ISDIR(s.st_mode):z.writestr(rel+'/',b'')
+     if stat.S_ISDIR(s.st_mode):
+      z.writestr(rel+'/',b'');directories.append({'path':rel,'uid':s.st_uid,'gid':s.st_gid,'mode':stat.S_IMODE(s.st_mode)})
      else:
       z.write(path,rel);records.append({'path':rel,'sha256':sha256(path),'bytes':s.st_size,'uid':s.st_uid,'gid':s.st_gid,'mode':stat.S_IMODE(s.st_mode)})
-   z.writestr('WORLDKEEPER-RECOVERY.json',json.dumps({'root':str(root),'files':records,'omitted_runtime_sockets':skipped,'note':'Cold installation safety copy. Contains local accounts and secrets. Per-world ZIPs use the client Import feature; full installation recovery requires an administrator to restore ownership, paths and matching images.'}))
+   z.writestr('WORLDKEEPER-RECOVERY.json',json.dumps({'root':str(root),'files':records,'directories':directories,'verification':'SHA256_CONTENT','restoration_tested':False,'omitted_runtime_sockets':skipped,'note':'Cold installation safety copy. Contains local accounts and secrets. Per-world ZIPs use the client Import feature; full installation recovery requires an administrator to restore ownership, paths and matching images.'}))
   out.flush();os.fsync(out.fileno())
  verify_zip(dest)
  # Verify the archived bytes against the source checksum inventory as well as ZIP CRC.

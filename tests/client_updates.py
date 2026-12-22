@@ -63,19 +63,15 @@ class Updates(Client):
   self.assertTrue(release_io.url(INFO).endswith('/v0.8.0/worldkeeper-client-0.8.0.tar.gz'))
  def test_release_redirects_validated_before_second_request(self):
   class Response:
-   status_code=302;headers={'Location':'http://127.0.0.1/private'}
+   status=302;headers={'Location':'http://127.0.0.1/private'}
    def __enter__(self):return self
    def __exit__(self,*args):pass
-  with patch.object(release_io.requests.Session,'get',return_value=Response()) as get:
+  with patch.object(release_io,'open_url',return_value=Response()) as get:
    with self.assertRaises(ValueError):release_io.download(release_io.LATEST,100)
    self.assertEqual(get.call_count,1)
  def test_checksum_and_size_fail_before_archive_execution(self):
-  class Response:
-   status_code=200
-   def __enter__(self):return self
-   def __exit__(self,*args):pass
-   def iter_content(self,*args):yield b'owned'
-  with patch.object(release_io.requests.Session,'get',return_value=Response()):
+  class Response(io.BytesIO):status=200
+  with patch.object(release_io,'open_url',side_effect=lambda *_:Response(b'owned')):
    for sha,size in [('0'*64,5),(hashlib.sha256(b'owned').hexdigest(),6)]:
     with self.assertRaises(ValueError):release_io.download(release_io.url(INFO),20,expected_sha=sha,expected_bytes=size)
  def test_unsafe_tar_members_rejected_without_external_writes(self):
@@ -103,7 +99,7 @@ class Recovery(unittest.TestCase):
  def setUp(self):
   from updater.runner import Updater
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)/'installation';self.root.mkdir()
-  self.u=Updater.__new__(Updater);self.u.root=self.root;self.u.cfg={'id':'a'*12,'version':'0.7.2'};self.u.request={'id':'b'*32};self.u.changed=False;self.u.backup=None;self.u.stage=Mock();self.u.games_stopped=Mock()
+  self.u=Updater.__new__(Updater);self.u.root=self.root;self.u.cfg={'id':'a'*12,'version':'0.7.2'};self.u.request={'id':'b'*32};self.u.changed=False;self.u.backup=None;self.u.state={};self.u.stage=Mock();self.u.games_stopped=Mock()
   self.u.old_db={'Config':{'Labels':{'worldkeeper.installation':'a'*12}},'HostConfig':{'NetworkMode':'none'},'Image':'sha256:'+'c'*64}
   self.u.docker=SimpleNamespace(inspect=Mock(return_value=self.u.old_db),call=Mock());self.calls=[]
   for name,content in [('compose.json','old compose'),('data/installation.json','old config'),('data/managed-database/data/ibdata1','original database')]:

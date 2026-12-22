@@ -10,7 +10,7 @@ class Rollback(unittest.TestCase):
    root=Path(temp);backup=root/'state-migration';backup.mkdir();raw=json.dumps({'id':'owned-world','phase':'ready'}).encode()
    with tarfile.open(backup/'legacy-json-1.tar.gz','w:gz') as tar:
     info=tarfile.TarInfo('worlds/owned-world.json');info.size=len(raw);tar.addfile(info,io.BytesIO(raw))
-   with patch.object(installer.os,'chown') as chown:installer.restore_legacy(root)
+   with patch.object(installer.os,'fchown') as chown:installer.restore_legacy(root)
    self.assertTrue(chown.called);self.assertEqual(json.loads((root/'worlds/owned-world.json').read_text())['phase'],'ready');self.assertEqual(json.loads((backup/'reimport-required.json').read_text()),{'required':True})
  def test_recovery_rejects_payload_and_traversal_members(self):
   for name in ('../outside.json','instances/owned-world/home/database/progress.json'):

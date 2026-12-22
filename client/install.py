@@ -1,6 +1,6 @@
 """Idempotent local installer; only this installation's management services change."""
 import argparse,ipaddress,json,os,pathlib,re,secrets,shutil,socket,subprocess,sys,tempfile,time,tarfile
-VERSION='0.9.0';SOURCE=pathlib.Path(__file__).resolve().parent
+VERSION='0.9.1';SOURCE=pathlib.Path(__file__).resolve().parent
 
 def docker_environment():
  env={k:v for k,v in os.environ.items() if not k.startswith(('DOCKER_','COMPOSE_'))}
@@ -134,6 +134,7 @@ def main():
   if child.is_symlink():raise SystemExit('Installation paths must not be symbolic links.')
  for folder in (data,auth,runpath):folder.mkdir(exist_ok=True);folder.chmod(0o700);os.chown(folder,1000,1000)
  (root/'provenance').mkdir(mode=0o755,exist_ok=True)
+ (root/'provenance').chmod(0o755)
  stage_source(SOURCE,release)
  image='worldkeeper-client:'+VERSION;engine='worldkeeper-engine:'+VERSION;database_image='worldkeeper-database:'+VERSION;nwsync_image='worldkeeper-nwsync:'+VERSION;edge_image='worldkeeper-edge:'+VERSION;updater_image='worldkeeper-updater:'+VERSION
  if not args.prepared_images:

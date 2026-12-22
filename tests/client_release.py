@@ -134,5 +134,26 @@ class AttestationPolicy(ReleaseFiles):
  def test_unprivileged_or_exposed_evidence_is_rejected(self):
   folder=self.root/'evidence';folder.mkdir(mode=0o755)
   with self.assertRaises(ValueError):provenance.private_evidence(folder)
+ def test_provenance_summary_readable_after_private_updater_umask(self):
+  old=os.umask(0o077)
+  try:
+   provenance.commit(self.root,provenance.prepare(self.root,'0.9.0'))
+   folder=self.root/'provenance';private=folder/'retained-private-evidence';private.mkdir(mode=0o700)
+   folder.chmod(0o700)
+   provenance.commit(self.root,provenance.prepare(self.root,'0.9.0'))
+  finally:os.umask(old)
+  self.assertEqual(folder.stat().st_mode&0o777,0o755)
+  self.assertEqual((folder/'installation.json').stat().st_mode&0o777,0o644)
+  self.assertEqual(private.stat().st_mode&0o777,0o700)
+ def test_unreadable_provenance_does_not_break_update_checks(self):
+  with patch.object(Path,'exists',side_effect=PermissionError('private parent')):
+   value=provenance.inspect(self.root/'installation.json')
+  self.assertEqual(value['status'],'UNKNOWN')
+  self.assertIn('could not be read',value['message'])
+ def test_malformed_provenance_is_unknown(self):
+  path=self.root/'installation.json'
+  for value in ([],None,'invalid'):
+   path.write_text(json.dumps(value))
+   self.assertEqual(provenance.inspect(path)['status'],'UNKNOWN')
 
 if __name__=='__main__':unittest.main()

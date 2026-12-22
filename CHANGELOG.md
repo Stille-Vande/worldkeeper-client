@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.1 — update-page provenance permissions
+
+- Correct the nonsecret provenance directory permissions when installing through
+  the console updater's private umask. This also repairs an existing 0.9.0 directory
+  without changing retained private evidence permissions.
+- Treat inaccessible or malformed provenance records as UNKNOWN instead of failing
+  the update-check operation. No authenticity status is upgraded automatically.
+- Add regressions for private updater permissions, unreadable and malformed records.
+  Affected 0.9.0 hosts can restore update checks with
+  `sudo chmod 0755 /opt/worldkeeper/provenance` (substitute their installation prefix),
+  then install this release through the console. Do not recursively change modes.
+
 ## 0.9.0 — authenticated releases and recovery review
 
 - Make the GitHub release archive the common installation/update source. Publish the generated shell/Python bootstraps, canonical uninstaller, release builder and website mirror utility together.

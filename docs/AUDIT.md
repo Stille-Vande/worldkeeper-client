@@ -176,3 +176,24 @@ assets were mirrored and the actual website downloads compared byte-for-byte.
 Live client, adventure and persistent-world pages passed Chromium/Firefox checks.
 See the [delivery record](REVIEW-DELIVERY-0.9.0.md) for exact identities, results,
 remaining administrator work and the changed-file inventory. Mint was not updated.
+
+### 0.9.1 follow-up: update-page permission failure
+
+After the owner's console-managed update on Mint completed, its update-check page
+failed. The updater's umask 077 reduced a requested 0755 provenance directory to
+0700; the unprivileged worker could not read its nonsecret installation summary.
+The initial existence check was outside the provenance reader's error handler.
+This was a confirmed regression missed by the initial installation/rollback tests.
+
+The fix explicitly sets the summary directory to 0755, leaves retained evidence
+private, and returns UNKNOWN for inaccessible or malformed provenance records.
+Three new regressions reproduced failures before the fix. Correcting only that
+directory's mode on Mint restored the actual update-check operation: installed
+0.9.0, latest 0.9.0, no error, completed job and no update blockers. No reinstall,
+world changes or permission changes to player data were needed. Mint's legacy
+update provenance remains UNVERIFIED; fixing readability does not authenticate
+the installation retroactively.
+
+The corrected source passed all 157 unit tests, including the three new cases,
+as an unprivileged non-default UID. Source and generated-installer checks passed;
+official release publication still requires its independent CI and attestation gates.

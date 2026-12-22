@@ -22,7 +22,7 @@ class Packaging(unittest.TestCase):
   with tarfile.open(archive,'r:gz') as tar:
    self.assertNotIn('worldkeeper-client/private-untracked.txt',tar.getnames())
    source=json.loads(tar.extractfile('worldkeeper-client/release-source.json').read())
-   self.assertEqual(source['commit'],self.git('rev-parse','HEAD').decode().strip());self.assertEqual(source['version'],'0.9.0')
+   self.assertEqual(source['commit'],self.git('rev-parse','HEAD').decode().strip());self.assertEqual(source['version'],info['version'])
   self.assertEqual((self.root/'dist/install.sh').read_bytes(),(ROOT/'install.sh').read_bytes())
   self.assertEqual((self.root/'dist/uninstall.py').read_bytes(),(ROOT/'client/uninstall.py').read_bytes())
  def test_dirty_tracked_source_and_symlinks_are_rejected(self):
@@ -45,11 +45,11 @@ class Packaging(unittest.TestCase):
    if path:path.write_bytes(raw)
    return raw
   with patch.object(mirror_release.release_io,'download',side_effect=download),patch.object(publish_release.release_verify,'verify',return_value={'status':'VERIFIED'}):
-   mirror_release.mirror(destination,static,'0.9.0');mirror_release.mirror(destination,static,'0.9.0')
+   mirror_release.mirror(destination,static,info['version']);mirror_release.mirror(destination,static,info['version'])
    for name in ('install.py','install.sh','uninstall.py'):self.assertEqual((static/name).read_bytes(),files[name])
    self.assertEqual((destination/info['filename']).read_bytes(),files[info['filename']]);self.assertEqual((destination/'latest.json').read_bytes(),files['release.json'])
-   (destination/'v0.9.0/install.py').write_text('changed')
-   with self.assertRaisesRegex(ValueError,'Never replace'):mirror_release.mirror(destination,static,'0.9.0')
+   (destination/('v'+info['version'])/'install.py').write_text('changed')
+   with self.assertRaisesRegex(ValueError,'Never replace'):mirror_release.mirror(destination,static,info['version'])
  def test_failed_mirror_verification_keeps_existing_distribution(self):
   info=build_release.build(self.root);folder=self.root/'dist';(folder/(info['filename']+'.sigstore.json')).write_text('{}');files={p.name:p.read_bytes() for p in folder.iterdir()}
   destination=self.root/'mirror';destination.mkdir();(destination/'latest.json').write_bytes(b'old release');static=self.root/'static';static.mkdir();(static/'install.py').write_bytes(b'old installer')
@@ -58,6 +58,6 @@ class Packaging(unittest.TestCase):
    if path:path.write_bytes(raw)
    return raw
   with patch.object(mirror_release.release_io,'download',side_effect=download),patch.object(publish_release.release_verify,'verify',side_effect=ValueError('untrusted publisher')):
-   with self.assertRaises(ValueError):mirror_release.mirror(destination,static,'0.9.0')
-  self.assertEqual((destination/'latest.json').read_bytes(),b'old release');self.assertEqual((static/'install.py').read_bytes(),b'old installer');self.assertFalse((destination/'v0.9.0').exists())
+   with self.assertRaises(ValueError):mirror_release.mirror(destination,static,info['version'])
+  self.assertEqual((destination/'latest.json').read_bytes(),b'old release');self.assertEqual((static/'install.py').read_bytes(),b'old installer');self.assertFalse((destination/('v'+info['version'])).exists())
 if __name__=='__main__':unittest.main()

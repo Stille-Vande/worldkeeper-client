@@ -37,6 +37,9 @@ def prepare(root,version,evidence=None):
 def commit(root,value,evidence=None):
  folder=root/'provenance';folder.mkdir(mode=0o755,exist_ok=True)
  if folder.is_symlink():raise ValueError('Unsafe provenance directory')
+ # The updater uses umask 077. Only the nonsecret summary directory is public;
+ # retained evidence directories keep their private permissions.
+ folder.chmod(0o755)
  if evidence:
   evidence=private_evidence(evidence)
   retained=folder/(value['version']+'-'+value['archive_sha256'])
@@ -60,11 +63,11 @@ def commit(root,value,evidence=None):
 def inspect(path='/provenance/installation.json'):
  path=Path(path)
  base={'status':'UNKNOWN','runtime_integrity':'UNKNOWN','note':'Release authenticity describes the installed archive. It is not a runtime filesystem or host security scan.'}
- if not path.exists():return base|{'message':'No installation provenance was recorded by the previous installer.'}
  try:
+  if not path.exists():return base|{'message':'No installation provenance was recorded by the previous installer.'}
   if path.is_symlink() or path.stat().st_size>16384:raise ValueError('Invalid provenance record')
   value=json.loads(path.read_text())
-  if value.get('status') not in ('VERIFIED','UNVERIFIED','FAILED','UNKNOWN'):raise ValueError('Invalid provenance status')
+  if not isinstance(value,dict) or value.get('status') not in ('VERIFIED','UNVERIFIED','FAILED','UNKNOWN'):raise ValueError('Invalid provenance status')
   return base|{k:value.get(k) for k in FIELDS}
  except (OSError,ValueError,TypeError):return base|{'message':'Installation provenance could not be read or validated.'}
 

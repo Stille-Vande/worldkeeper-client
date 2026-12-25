@@ -28,7 +28,7 @@ class Sync(Client):
   with self.assertRaises(Fault):nwsync.environment(self.agent,w,{})
   (h/'hak/owned.hak').unlink()
   with self.assertRaises(Fault):nwsync.sources(self.agent,w)
- def test_prepared_lan_downloads_stay_private_until_explicitly_enabled(self):
+ def test_enabling_prepares_downloads_and_reuses_them_after_disabling(self):
   w,h=self.ready();self.agent.config.update(nwsync_image='owned-builder',nwsync_origin='http://host.example:5121')
   manifest=b'owned-manifest';sha=hashlib.sha1(manifest).hexdigest()
   def builder(method,path,body=None,**kw):
@@ -36,18 +36,63 @@ class Sync(Client):
     from pathlib import Path
     output=Path(next(b.split(':')[0] for b in body['HostConfig']['Binds'] if b.endswith(':/output:rw')));(output/'manifests').mkdir();(output/'manifests'/sha).write_bytes(manifest)
    return {}
-  def build():
-   with patch.object(self.docker,'call',side_effect=builder),patch.object(self.docker,'inspect',return_value={'State':{'Running':False,'ExitCode':0}}):nwsync.build(self.agent,w)
-  build();self.assertFalse(nwsync.status(self.agent,w)['enabled']);self.assertEqual(w['nwsync']['hash'],sha)
-  self.assertFalse((nwsync.public(self.agent,w)/'enabled.json').exists())
-  with self.assertRaises(Fault):nwsync.public_file(self.root/'public-nwsync',w['id'],'manifests/'+sha)
-  env={};nwsync.environment(self.agent,w,env);self.assertEqual(env,{})
-  for enabled in (True,False):
-   nwsync.configure(self.agent,w,{'enabled':enabled,'origin':'http://host.example:5121','revision':checksum(w['nwsync']),'confirm':True});build();self.assertEqual(w['nwsync']['enabled'],enabled)
+  with patch.object(nwsync.threading,'Thread') as thread:
+   result=nwsync.configure(self.agent,w,{'enabled':True,'origin':'http://host.example:5121','revision':checksum({}),'confirm':True})
+   thread.assert_called_once();self.assertTrue(self.agent.busy)
+  job=json.loads((self.root/'jobs'/(result['job']+'.json')).read_text())
+  with patch.object(self.docker,'call',side_effect=builder),patch.object(self.docker,'inspect',return_value={'State':{'Running':False,'ExitCode':0}}):nwsync.run_job(self.agent,job)
+  w=self.agent.world(w['id']);self.assertEqual(job['state'],'complete');self.assertFalse(self.agent.busy);self.assertEqual(w['nwsync']['hash'],sha)
+  for enabled in (False,True):
+   with patch.object(nwsync.threading,'Thread') as thread:
+    nwsync.configure(self.agent,w,{'enabled':enabled,'origin':'http://host.example:5121','revision':checksum(w['nwsync']),'confirm':True});thread.assert_not_called()
    env={};nwsync.environment(self.agent,w,env);self.assertEqual('NWN_NWSYNCURL' in env,enabled);self.assertEqual((nwsync.public(self.agent,w)/'enabled.json').exists(),enabled)
- def test_plain_module_also_defaults_to_disabled_with_a_lan_origin(self):
-  w,h=self.ready();(h/'modules/Owned.mod').write_bytes(module_bytes([]));self.agent.config.update(nwsync_image='owned-builder',nwsync_origin='http://host.example:5121')
-  nwsync.build(self.agent,w);self.assertFalse(w['nwsync']['enabled']);self.assertEqual(w['nwsync']['state'],'not-needed')
+  (nwsync.public(self.agent,w)/'manifests'/sha).unlink()
+  with patch.object(nwsync.threading,'Thread') as thread:
+   nwsync.configure(self.agent,w,{'enabled':True,'origin':'http://host.example:5121','revision':checksum(w['nwsync']),'confirm':True});thread.assert_called_once()
+ def test_plain_module_enables_without_a_builder(self):
+  w,h=self.ready();(h/'modules/Owned.mod').write_bytes(module_bytes([]))
+  with patch.object(nwsync.threading,'Thread') as thread,patch.object(self.docker,'call') as docker:
+   nwsync.configure(self.agent,w,{'enabled':True,'origin':'http://host.example:5121','revision':checksum({}),'confirm':True});thread.assert_not_called();docker.assert_not_called()
+  self.assertTrue(w['nwsync']['enabled']);self.assertEqual(w['nwsync']['state'],'not-needed');self.assertNotIn('hash',w['nwsync'])
+ def test_disabled_builds_and_retries_do_not_run(self):
+  w,h=self.ready();self.agent.config['nwsync_image']='owned-builder'
+  with patch.object(nwsync.threading,'Thread') as thread,patch.object(self.docker,'call') as docker:
+   for fn in (lambda:nwsync.build(self.agent,w),lambda:nwsync.queue(self.agent,w,{'confirm':True,'revision':checksum({})})):
+    with self.assertRaisesRegex(Fault,'Enable NWSync'):fn()
+   job={'id':'a'*32,'world':w['id'],'kind':'nwsync','state':'failed'};atomic_json(self.root/'jobs'/(job['id']+'.json'),job)
+   with self.assertRaisesRegex(Fault,'Enable NWSync'):self.agent.retry({'job':job['id']})
+   thread.assert_not_called();docker.assert_not_called()
+  self.assertFalse(self.agent.busy)
+ def test_failed_enable_build_can_retry_without_failing_provisioning(self):
+  w,h=self.ready();self.agent.config['nwsync_image']='owned-builder'
+  with patch.object(nwsync.threading,'Thread'):
+   result=nwsync.configure(self.agent,w,{'enabled':True,'origin':'http://host.example:5121','revision':checksum({}),'confirm':True})
+  job=json.loads((self.root/'jobs'/(result['job']+'.json')).read_text())
+  with patch.object(nwsync,'build',side_effect=Fault('Owned build failure')):nwsync.run_job(self.agent,job)
+  w=self.agent.world(w['id']);self.assertEqual(w['phase'],'ready');self.assertEqual(job['state'],'failed');self.assertFalse(self.agent.busy)
+  with self.assertRaises(Fault):nwsync.environment(self.agent,w,{})
+  with patch.object(nwsync.threading,'Thread') as thread:
+   self.agent.retry({'job':job['id']});thread.assert_called_once()
+ def test_enabling_requires_ready_world_and_current_settings(self):
+  w,h=self.ready();self.agent.config['nwsync_image']='owned-builder'
+  data={'enabled':True,'origin':'http://host.example:5121','revision':checksum({}),'confirm':True}
+  with patch.object(nwsync.threading,'Thread') as thread:
+   with self.assertRaises(Fault):nwsync.configure(self.agent,w,dict(data,revision='stale'))
+   w['phase']='preparing'
+   with self.assertRaises(Fault):nwsync.configure(self.agent,w,data)
+   thread.assert_not_called()
+  self.assertNotIn('nwsync',w)
+ def test_provisioning_never_prepares_nwsync(self):
+  w,h=self.ready();self.agent.config['nwsync_image']='owned-builder'
+  files=[{'path':'modules/Owned.mod'},{'path':'hak/owned.hak'}];original={f['path']:(h/f['path']).read_bytes() for f in files}
+  manifest={'files':files,'requirements':{}}
+  for edition in ('edition:owned','local:'+'a'*32):
+   w.update(phase='preparing',job='a'*32);self.agent.write(w)
+   job={'id':w['job'],'world':w['id'],'plan':{'id':w['id'],'edition':edition,'manifest':{}}}
+   with patch('worldkeeper.agent.validate_manifest',return_value=manifest),patch.object(self.agent.repo,'fetch',side_effect=lambda f:h/f['path']),patch('worldkeeper.agent.local_modules.asset',side_effect=lambda agent,f:h/f['path']),patch.object(nwsync,'build') as build:
+    self.agent.install(job);build.assert_not_called()
+   saved=self.agent.world(w['id']);self.assertEqual(saved['phase'],'ready');self.assertEqual(job['state'],'complete');self.assertFalse(saved.get('nwsync',{}).get('enabled',False))
+   for name,content in original.items():self.assertEqual((h/name).read_bytes(),content)
  def test_a_second_running_world_cannot_claim_udp_5121(self):
   w,h=self.ready();containers=[{'State':'running','Labels':{'worldkeeper.installation':self.agent.config['id'],'worldkeeper.world':'other-world'},'Ports':[{'Type':'udp','PublicPort':5121}]}]
   with patch.object(self.docker,'call',return_value=containers),self.assertRaisesRegex(Fault,'Stop the active world'):self.agent.start(w)

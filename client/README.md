@@ -308,7 +308,8 @@ console. Users & access → Management storage shows the active backend and size
 
 ## NWSync and encryption
 
-Provisioning builds player-only NWSync resources from the selected module's
+Downloading and provisioning a module do not prepare NWSync files. Enable
+NWSync in that server’s settings to build player-only resources from its
 declared HAK/TLK files using checksum-pinned neverwinter.nim 2.4.2 tooling in a
 networkless, resource-limited container. No module contents, saves, database
 files, passwords or configuration are published. Equal output resources are
@@ -318,8 +319,11 @@ NWSync download.
 
 My servers → Manage → NWSync shows the host address, manifest, state and build
 time, with enable/disable and rebuild controls. NWSync starts disabled for every new world. Prepared downloads remain private
-until you explicitly enable NWSync for that server. A LAN bind and reachable
-address are required before enabling downloads. Rebuilds preserve your choice. The endpoint
+until you explicitly enable NWSync for that server. Enabling it automatically
+starts preparation if needed; progress and retries use the existing job history.
+Unchanged prepared files are reused when you enable it again. Modules without
+HAK/TLK dependencies need no builder. A LAN bind and reachable address are
+required before enabling downloads. Manual rebuilds require NWSync to be enabled. The endpoint
 is `http(s)://HOST:5121/nwsync/WORLD/`. Game clients need no sign-in to
 fetch these player resources. Central public module package downloads also need no sign-in. Stop the server before changing or rebuilding downloads.
 Start refuses an enabled manifest that no longer matches the selected content.

@@ -13,11 +13,11 @@
   async function load(initial=false){
    try{state=await api('nwsync_status?id='+encodeURIComponent(id));if(!box.isConnected)return;note.textContent=state.note;facts.replaceChildren(el('p',state.state+' · '+(state.enabled?'Enabled':'Disabled')+(state.needed?' · HAK/TLK content':' · No HAK/TLK download needed')),el('p',state.url||'Set a reachable host address.'));
     if(state.hash)facts.append(el('p','Manifest: '+state.hash),el('p',size(state.bytes)+' · Built '+new Date(state.built_at*1000).toLocaleString()));
-    if(state.changed)facts.append(el('p','Player content needs a new build.','error'));if(state.error)facts.append(el('p',state.error,'error'));
+    if(state.enabled&&state.changed)facts.append(el('p',state.busy?'Preparing player downloads…':'Player content needs a new build.','error'));if(state.error)facts.append(el('p',state.error,'error'));
     if(state.live.hash)facts.append(el('p','Running manifest: '+state.live.hash));
     if(state.listen==='127.0.0.1')facts.append(el('p','To serve other players, run the installer with --listen and this host’s LAN address. TCP '+state.port+' serves both administration and NWSync.'));
     if(initial){enabled.checked=state.enabled;origin.value=state.origin;}
-    const running=K.state()?.worlds.find(w=>w.id===id)?.state==='running';save.disabled=build.disabled=state.busy||running;enabled.disabled=origin.disabled=!K.can('world.settings');
+    const running=K.state()?.worlds.find(w=>w.id===id)?.state==='running';save.disabled=state.busy||running;build.disabled=state.busy||running||!state.enabled||!state.needed;enabled.disabled=origin.disabled=!K.can('world.settings');
     if(running)facts.append(el('p','Stop this server before changing or rebuilding downloads.'));
     if(state.busy)setTimeout(()=>{if(box.isConnected)load();},3000);
    }catch(e){message(notice,e.message,true);}

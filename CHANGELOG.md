@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.6 — Prepare player downloads when you need them
+
+- Downloading or provisioning a module now skips NWSync preparation. It stays disabled until you enable it in that server’s settings.
+- Enabling NWSync prepares the player files in the background when needed. Existing unchanged downloads are reused, and modules without HAK/TLK dependencies need no build.
+- Build progress and retries use the existing job history. Disable NWSync to stop serving its files; prepared files remain available for reuse. Manual builds and retries require it to be enabled.
+
+Existing worlds, saves and game resources are unchanged. Start still checks that enabled NWSync downloads match the selected module.
+
 ## 0.9.5 — Directory controls where you browse
 
 - Enable or disable adventure listings at the top of **Browse adventures**, and persistent-world listings at the top of **Browse worlds**. Each checkbox saves immediately for this host.

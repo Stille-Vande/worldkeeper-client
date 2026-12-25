@@ -13,7 +13,6 @@
  async function page(){
   if(!mayLeave())return;leave();const mine=generation;active=null;const box=K.content();box.replaceChildren();K.title('My modules');
   box.append(el('p','Bring your own adventure or persistent world. Upload its files, check what players need, then save a template for your servers. Everything stays on this host.'),button('Add your module',newImport,'primary'));
-  K.catalogControls(box);
   try{const value=await api('local_list');if(mine!==generation)return;
    const tools=el('div',undefined,'toolbar'),search=el('input'),state=el('select');search.type='search';search.placeholder='Search local modules';search.value=query;search.setAttribute('aria-label','Search local modules');state.setAttribute('aria-label','Local module status');for(const [v,t] of [['all','All imports'],['ready','Ready to provision'],['pending','Unfinished imports'],['favorites','Favorites']])state.append(new Option(t,v));state.value=filter;tools.append(search,state);box.append(tools);const list=el('div');box.append(list);
    function render(){list.replaceChildren();const rows=value.entries.filter(r=>r.title.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||filter==='ready'&&r.state==='ready'||filter==='pending'&&r.state!=='ready'||filter==='favorites'&&r.favorite)).sort((a,b)=>a.title.localeCompare(b.title));

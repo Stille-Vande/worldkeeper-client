@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.5 — Directory controls where you browse
+
+- Enable or disable adventure listings at the top of **Browse adventures**, and persistent-world listings at the top of **Browse worlds**. Each checkbox saves immediately for this host.
+- Administrators can still visit a disabled section to turn it back on. The disabled page stays local and does not load the catalog; users without settings permission do not see disabled sections.
+- Remove the combined directory settings from My modules and Client & updates. Existing choices are kept, and failed saves leave the previous setting in place.
+
+Your servers, modules, saves and account permissions are unchanged.
+
 ## 0.9.4 — Bring your own world
 
 Hosting a module of your own now has a guided setup, and you can choose whether the public libraries appear in your console.

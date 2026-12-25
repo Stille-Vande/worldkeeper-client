@@ -243,8 +243,11 @@ copying them. SQL documents stay as references and are not executed.
 
 ### Personal hosting without public directories
 
-Open **Public directories** under My modules or Client & updates. Adventures and
-Persistent worlds both default to enabled, including on existing installations.
+Use **Enable adventure listings** at the top of **Browse adventures**, or
+**Enable persistent world listings** at the top of **Browse worlds**. Both are on
+by default, including on existing installations. Each checkbox saves immediately.
+Administrators can still open a disabled section to turn it back on; other users
+do not see disabled sections. A disabled page makes no catalog requests.
 A local account with `host.security` permission can change these host-wide choices.
 Turn both off to hide the listings and reject catalog API requests and new remote
 file downloads. An active preparation/download must finish before changing them.

@@ -31,6 +31,15 @@ def create(agent,data):
 def begin_upload(agent,data):
  row=read(agent,data.get('id'));require(row['state'] in ('uploading','review','failed','interrupted'),'This import is already prepared or processing.',409)
  name=data.get('name');size=data.get('bytes');safe(Path('/local-upload'),name)
+ require(type(size) is int and 0<=size<=MAX_FILE,'File exceeds the import limits.')
+ if data.get('upload'):
+  token=ident(data['upload']);u=next((u for u in row['uploads'] if u['id']==token),None)
+  require(u and u['name']==name and u['bytes']==size,'Reselect the same source file to resume.',409)
+  path=upload_path(agent,row,u);offset=path.stat().st_size
+  require(0<=offset<=size,'Stored upload size is invalid.',409)
+  # Recover a completed append whose acknowledgement/metadata write was interrupted.
+  if offset==size and not u['complete']:u['complete']=True;write(agent,row)
+  return {'upload':token,'offset':offset,'chunk_bytes':CHUNK,'complete':u['complete']}
  require(len(row['uploads'])<MAX_FILES and type(size) is int and 0<=size<=MAX_FILE,'File exceeds the import limits.')
  require(sum(u['bytes'] for u in row['uploads'])+size<=MAX_TOTAL,'This import exceeds 64 GiB.')
  require(shutil.disk_usage(agent.root).free>size+256*1024**2,'Insufficient free space for this upload.',409)
@@ -38,14 +47,32 @@ def begin_upload(agent,data):
  token=secrets.token_hex(16);path=safe(folder(agent,row['id']),'uploads/'+token);path.parent.mkdir(exist_ok=True)
  with path.open('xb') as stream:os.chmod(path,0o600)
  row['uploads'].append({'id':token,'name':name,'bytes':size,'complete':size==0});row.update(state='uploading',updated_at=time.time());write(agent,row);return {'upload':token,'offset':0,'chunk_bytes':CHUNK}
+def upload_path(agent,row,u):
+ cached=cache_path(agent,u['sha256']) if u.get('sha256') else None
+ return cached if cached and cached.is_file() else safe(folder(agent,row['id']),'uploads/'+u['id'])
+def check_upload(agent,data):
+ row=read(agent,data.get('id'));require(row['state'] in ('uploading','review','failed','interrupted'),'Import is not accepting uploads.',409)
+ token=ident(data.get('upload'));u=next((u for u in row['uploads'] if u['id']==token),None);require(u,'Upload not found.',404)
+ offset=data.get('offset');length=data.get('bytes');digest=data.get('sha256')
+ require(type(offset) is int and offset>=0 and type(length) is int and 0<length<=CHUNK and isinstance(digest,str) and re.fullmatch('[a-f0-9]{64}',digest),'Invalid upload verification.')
+ path=upload_path(agent,row,u);require(offset+length<=path.stat().st_size,'Upload changed. Reselect the file to resume.',409)
+ with path.open('rb') as stream:stream.seek(offset);raw=stream.read(length)
+ require(len(raw)==length and hashlib.sha256(raw).hexdigest()==digest,'This file differs from the received source. Remove the unfinished upload before replacing it.',409)
+ return {'offset':offset+length,'verified':True}
 def upload(agent,key,token,offset,raw):
- row=read(agent,key);ident(token);require(row['state']=='uploading','This import is not accepting uploads.',409)
- u=next((u for u in row['uploads'] if u['id']==token),None);require(u and not u['complete'],'Upload is unavailable.',409)
- path=safe(folder(agent,key),'uploads/'+token);require(type(offset) is int and offset==path.stat().st_size,'Upload offset changed. Reselect the file or create a new import.',409)
- require(0<len(raw)<=CHUNK and offset+len(raw)<=u['bytes'],'Invalid upload chunk.')
+ row=read(agent,key);ident(token);require(row['state'] in ('uploading','review','failed','interrupted'),'This import is not accepting uploads.',409)
+ u=next((u for u in row['uploads'] if u['id']==token),None);require(u,'Upload is unavailable.',409)
+ path=upload_path(agent,row,u);require(type(offset) is int and offset>=0 and 0<len(raw)<=CHUNK and offset+len(raw)<=u['bytes'],'Invalid upload chunk.')
+ received=path.stat().st_size
+ if offset<received:
+  require(offset+len(raw)<=received,'Upload offset changed. Reselect the file to resume.',409)
+  with path.open('rb') as stream:stream.seek(offset);previous=stream.read(len(raw))
+  require(previous==raw,'This file differs from the received source. Remove the unfinished upload before replacing it.',409)
+  return {'offset':offset+len(raw),'complete':received==u['bytes']}
+ require(row['state']=='uploading' and not u['complete'] and offset==received,'Upload offset changed. Reselect the file to resume.',409)
  require(shutil.disk_usage(agent.root).free>len(raw)+64*1024**2,'Insufficient free space.',409)
  with path.open('ab') as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
- if offset+len(raw)==u['bytes']:u['complete']=True;write(agent,row)
+ if offset+len(raw)==u['bytes']:u['complete']=True;row['updated_at']=time.time();write(agent,row)
  return {'offset':offset+len(raw),'complete':u['complete']}
 def cache_path(agent,sha):
  require(isinstance(sha,str) and re.fullmatch('[a-f0-9]{64}',sha),'Invalid local file digest.');return safe(agent.root,'cache/'+sha[:2]+'/'+sha)
@@ -112,7 +139,7 @@ def scan(agent,data):
  threading.Thread(target=contextvars.copy_context().run,args=(scan_worker,agent,row['id']),daemon=True).start();return {'ok':True}
 
 def scan_worker(agent,key):
- row=read(agent,key);files=[];notes=[];total=0
+ row=read(agent,key);files=[];notes=[];total=0;previous=row.get('files',[])
  try:
   def add(stream,size,name):
    nonlocal total
@@ -150,13 +177,76 @@ def scan_worker(agent,key):
   if any(r['kind']=='unplaced' for r in files):notes.append('Some data files need a destination selected below before inclusion.')
   if any(r.get('destination','').startswith('database/') for r in files if r.get('destination')):notes.append('Native database files are copied as supplied. Stop the source server before copying persistence files.')
   notes.append('This checks file structure and declared HAK/TLK dependencies. It does not repair scripts or certify gameplay compatibility. Custom NWNX binaries and installer scripts are not installed.')
-  row.update(files=files,notes=notes,state='review',file_count=len(files),bytes=total,message='Review destinations and choose the starting module.',updated_at=time.time());write(agent,row)
+  # Retain choices only for identical resources after adding missing dependencies.
+  draft=row.get('draft',{});old={}
+  for f in previous:
+   if f['id'] in draft.get('files',{}):old.setdefault((f['source'],f.get('sha256')),[]).append(draft['files'][f['id']])
+  draft['files']={f['id']:copy.deepcopy(old[(f['source'],f.get('sha256'))][0]) for f in files if len(old.get((f['source'],f.get('sha256')),[]))==1}
+  row.update(files=files,draft=draft,notes=notes,state='review',file_count=len(files),bytes=total,message='Check dependencies, choose the server setup and review your template.',updated_at=time.time());write(agent,row)
  except Exception as error:
   row.update(state='failed',message=str(error) if isinstance(error,(Fault,zipfile.BadZipFile)) else 'Import could not be indexed. Check the package or retry.',updated_at=time.time());write(agent,row)
  finally:agent.busy=False
 
 def detail(agent,data):
- row=read(agent,data.get('id'));return summary(row)|{'files':row.get('selection',row.get('files',[])) if row['state']=='ready' else row.get('files',[]),'notes':row.get('notes',[]),'uploads':[{'id':u['id'],'name':u['name'],'bytes':u['bytes'],'complete':u['complete']} for u in row['uploads']],'revision':checksum(row),'upload_extensions':sorted(UPLOAD_EXT),'manifest':row.get('manifest',{}).get('manifest',{}).get('requirements',{})}
+ from .plugins import CATALOG
+ row=read(agent,data.get('id'));uploads=[]
+ for u in row['uploads']:
+  path=upload_path(agent,row,u);offset=path.stat().st_size if path.is_file() else 0
+  uploads.append({k:u[k] for k in ('id','name','bytes','complete')}|{'offset':offset,'sha256':u.get('sha256')})
+ return summary(row)|{'files':row.get('selection',row.get('files',[])) if row['state']=='ready' else row.get('files',[]),'notes':row.get('notes',[]),'uploads':uploads,'revision':checksum(row),'draft':row.get('draft',{}),'upload_extensions':sorted(UPLOAD_EXT),'plugin_catalog':CATALOG['plugins'],'manifest':row.get('manifest',{}).get('manifest',{}).get('requirements',{})}
+
+def save_draft(agent,data):
+ row=read(agent,data.get('id'));require(row['state']=='review' and data.get('revision')==checksum(row),'The import changed. Reopen it before saving.',409)
+ draft=data.get('draft');require(isinstance(draft,dict) and set(draft)<={'files','module','database','nwnx_enabled','plugins','step'},'Invalid import draft.')
+ edits=draft.get('files',{});require(isinstance(edits,dict) and len(edits)<=MAX_FILES and set(edits)<={f['id'] for f in row['files']},'Invalid file choices.')
+ for value in edits.values():
+  require(isinstance(value,dict) and set(value)<={'included','destination','audience'},'Invalid file choice.')
+  require('included' not in value or type(value['included']) is bool,'Invalid file inclusion.')
+  require('destination' not in value or value['destination'] is None or isinstance(value['destination'],str) and len(value['destination'])<=200,'Invalid destination.')
+  require('audience' not in value or value['audience'] in ('server','client','both'),'Invalid audience.')
+ require(isinstance(draft.get('module',''),str) and len(draft.get('module',''))<=160,'Invalid starting module.')
+ require(draft.get('database','sqlite') in ('sqlite','mariadb') and type(draft.get('nwnx_enabled',True)) is bool and draft.get('step','files') in ('files','setup','review'),'Invalid server setup.')
+ plugin_choices(draft,strict=False)
+ row.update(draft=copy.deepcopy(draft),updated_at=time.time());write(agent,row);return {'ok':True,'revision':checksum(row)}
+
+def plugin_choices(data,strict=True):
+ from .plugins import NAMES
+ database=data.get('database','sqlite');enabled=data.get('nwnx_enabled',True)
+ names=data.get('plugins',['Administration','Util','ServerLogRedirector']+(['SQL'] if database=='mariadb' else []))
+ require(type(enabled) is bool and isinstance(names,list) and len(names)<=len(NAMES) and all(isinstance(n,str) and n in NAMES for n in names) and len(set(names))==len(names),'Choose plugins from the official bundled list.')
+ if strict:require(database!='mariadb' or enabled and 'SQL' in names,'MariaDB requires NWNX and its SQL plugin.')
+ return sorted(set(names)|({'ServerLogRedirector'} if enabled else set())) if enabled else []
+
+def dependency_report(row,data):
+ edits=data.get('files',{});require(isinstance(edits,dict),'Invalid file choices.')
+ require(set(edits)<={f['id'] for f in row['files']},'Invalid file choices.')
+ for v in edits.values():
+  require(isinstance(v,dict) and set(v)<={'included','destination','audience'} and ('included' not in v or type(v['included']) is bool) and ('destination' not in v or v['destination'] is None or isinstance(v['destination'],str) and len(v['destination'])<=200) and ('audience' not in v or v['audience'] in ('server','client','both')),'Invalid file choice.')
+ files=[f|edits.get(f['id'],{}) for f in row['files']];chosen=[f for f in files if f.get('included') and f.get('destination')];needed={};targets={}
+ for f in chosen:targets.setdefault(f['destination'],[]).append(f)
+ for f in chosen:
+  if not f['destination'].startswith('modules/') or f.get('audience')!='server':continue
+  deps=f.get('dependencies',{})
+  paths=['hak/'+h.lower().removesuffix('.hak')+'.hak' for h in deps.get('haks',[]) if h]
+  if deps.get('tlk'):paths.append('tlk/'+deps['tlk'].lower().removesuffix('.tlk')+'.tlk')
+  for path in paths:needed.setdefault(path,[]).append(f['destination'][8:])
+ dependencies=[]
+ for path,modules in sorted(needed.items()):
+  matches=targets.get(path,[]);server=any(f['audience'] in ('server','both') for f in matches);client=any(f['audience'] in ('client','both') for f in matches)
+  dependencies.append({'path':path,'modules':modules,'server':server,'client':client,'ready':server and client and len(matches)==1})
+ return {'dependencies':dependencies,'conflicts':[{'path':path,'sources':[f['source'] for f in matches]} for path,matches in targets.items() if len(matches)>1],
+         'case_adjustments':[{'source':f['source'],'destination':f['destination']} for f in chosen if PurePosixPath(f['source']).name!=PurePosixPath(f['destination']).name and PurePosixPath(f['source']).name.lower()==PurePosixPath(f['destination']).name],
+         'server_files':sum(f['audience'] in ('server','both') for f in chosen),'player_files':sum(f['audience'] in ('client','both') for f in chosen)}
+
+def preview(agent,data):
+ row=read(agent,data.get('id'));require(row['state']=='review' and data.get('revision')==checksum(row),'The import changed. Reopen its review.',409)
+ report=dependency_report(row,data);report.update(blockers=[],ready=False)
+ try:
+  _,files,config,native,notes,database=review(agent,data)
+  report.update(ready=True,module=config['module'],database=database,nwnx_enabled=config['nwnx_enabled'],plugins=plugin_choices(data),notes=notes,bytes=sum(f['bytes'] for f in files))
+ except Fault as error:report['blockers'].append(str(error))
+ report['validation']={'file_checks':'passed' if report['ready'] else 'blocked','provisioning':'not_run','startup':'not_run','player_entry':'not_run','gameplay':'not_run'}
+ return report
 def selected_files(row,data):
  changes=data.get('files',{});require(isinstance(changes,dict) and len(changes)<=MAX_FILES and set(changes)<={r['id'] for r in row['files']},'Invalid file choices.')
  selected=[];settings_files=[];seen=set()
@@ -187,7 +277,8 @@ def review(agent,data):
   for path in wanted:
    if path not in server or path not in clients:missing.append(entry['destination']+': '+path+' is required for both server and players')
  require(not missing,'Missing dependencies: '+'; '.join(missing[:12]))
- config={'module':module,'server_name':re.sub('[^ -~]','',row['title'])[:64] or 'My world','public_server':False,'max_players':32,'pvp':1,'difficulty':3,'min_level':1,'max_level':40,'enforce_legal':True,'item_level':True,'nwnx_enabled':True}
+ plugin_choices(data)
+ config={'module':module,'server_name':re.sub('[^ -~]','',row['title'])[:64] or 'My world','public_server':False,'max_players':32,'pvp':1,'difficulty':3,'min_level':1,'max_level':40,'enforce_legal':True,'item_level':True,'nwnx_enabled':data.get('nwnx_enabled',True)}
  native={};notes=list(row['notes'])
  require(len(tmls)<=1,'More than one settings.tml was supplied. Import one configuration per package.')
  if tmls:
@@ -209,7 +300,7 @@ def finalize(agent,data):
  raw=tomlkit.dumps(doc).encode();info=cache_stream(agent,io.BytesIO(raw),len(raw))
  server=[{k:r[k] for k in ('sha256','md5','bytes')}|{'path':r['destination']} for r in files if r['audience'] in ('server','both')]+[info|{'path':'settings.tml'}]
  clients=[{k:r[k] for k in ('sha256','md5','bytes')}|{'path':r['destination']} for r in files if r['audience'] in ('client','both')]
- requirements={'config':config,'database':database,'memory_gib':2,'plugins':['Administration','Util']+(['SQL'] if database=='mariadb' else []),'installation_notes':notes,'local_import':row['id'],'client_files':clients}
+ requirements={'config':config,'database':database,'memory_gib':2,'plugins':plugin_choices(data),'installation_notes':notes,'local_import':row['id'],'client_files':clients}
  manifest={'schema':'worldkeeper.manifest/v1','entity_id':'local:'+row['id'],'audience':'server','files':server,'bytes':sum(r['bytes'] for r in server),'requirements':requirements,'blockers':[]}
  row.update(state='ready',module=config['module'],database=database,manifest={'manifest':manifest,'sha256':checksum(manifest)},selection=files,updated_at=time.time(),message='Ready for local provisioning.');write(agent,row);agent.audit(None,'Local module imported',row['title']);return summary(row)
 def manifest(agent,key):
@@ -251,4 +342,4 @@ def player_zip(agent,files):
 def drop_upload(agent,data):
  row=read(agent,data.get('id'));require(row['state'] in ('uploading','review','failed','interrupted') and data.get('confirm') is True,'Confirm removing an upload from this unfinished import.')
  token=ident(data.get('upload'));require(any(u['id']==token for u in row['uploads']),'Upload not found.',404)
- safe(folder(agent,row['id']),'uploads/'+token).unlink(missing_ok=True);row['uploads']=[u for u in row['uploads'] if u['id']!=token];row.update(state='uploading',files=[],message='Upload removed. Index the remaining files again.');write(agent,row);return {'ok':True}
+ safe(folder(agent,row['id']),'uploads/'+token).unlink(missing_ok=True);row['uploads']=[u for u in row['uploads'] if u['id']!=token];row.update(state='uploading',message='Upload removed. Index the remaining files again.');write(agent,row);return {'ok':True}

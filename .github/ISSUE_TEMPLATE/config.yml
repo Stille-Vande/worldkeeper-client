@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability privately
+  - name: Questions and feature requests
+    url: https://github.com/Stille-Vande/worldkeeper-client/discussions
+    about: Discuss ideas, ask for help or share feedback.
+  - name: Private security report
     url: https://github.com/Stille-Vande/worldkeeper-client/security/advisories/new
-    about: Do not post vulnerabilities or credentials in public issues.
+    about: Report suspected vulnerabilities privately. Do not include secrets in public issues.
   - name: Installation and administration guide
     url: https://client.dungeon-master.ai/
     about: Read setup, requirements and client behavior.

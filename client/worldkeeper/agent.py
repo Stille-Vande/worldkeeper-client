@@ -7,7 +7,7 @@ from .docker_api import Docker
 from .downloads import Repository,validate_manifest
 from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs,plugins as nwnx_plugins
 
-VERSION='0.9.3';LABEL='worldkeeper.installation'
+VERSION='0.9.4';LABEL='worldkeeper.installation'
 CPU_SLEEP='server.tweaks.power-saving.clients-required-to-disable'
 BASELINE={CPU_SLEEP:255,'server.tweaks.use-threaded-timers':False,'server.tweaks.2da-engine-cache-size':1000,'server.tweaks.2da-user-cache-size':1000,'server.vault.backup-server-characters':True,'server.autosave.enabled':False,'server.autosave.interval':0,'taskmanager.threadpool.max-size':2}
 CORE={'max_players':(1,96),'pvp':(0,2),'difficulty':(1,4),'min_level':(1,40),'max_level':(1,40)}
@@ -21,7 +21,7 @@ class Agent:
  def __init__(self,root=None,docker=None):
   self.root=Path(root or os.environ.get('WORLDKEEPER_DATA','/data'));self.config=read_json(self.root/'installation.json');require(self.config,'Installation configuration is missing.',503)
   self.docker=docker or Docker();self.lock=threading.RLock();self.database_lock=threading.RLock();self.update_lock=threading.Lock();self.busy=False;self.live_cache={}
-  self.repo=Repository(self.root/'cache')
+  self.repo=Repository(self.root/'cache',lambda:library.catalogs(self))
   self.profiles=read_json(Path(__file__).with_name('runtime_profiles.json'),{})
   for name in ('worlds','instances','plans','jobs','history','local-modules','public-nwsync'): (self.root/name).mkdir(parents=True,exist_ok=True)
   from . import state_store
@@ -100,7 +100,7 @@ class Agent:
    w=read_json(p);e=self.engine(w);row={k:w.get(k) for k in ('id','name','edition','port','cpus','memory_gib','phase','config','database')};row['config']={k:v for k,v in row['config'].items() if k not in ('player_password','dm_password','admin_password')};row['state']=e['State']['Status'] if e else 'stopped';row['database_configured']=bool(w.get('database_configured'));worlds.append(row)
   jobs=[read_json(p) for p in sorted(json_paths(self.root/'jobs','*.json'),key=json_mtime,reverse=True)[:100]]
   for j in jobs:j.pop('plan',None)
-  return {'version':VERSION,'worlds':worlds,'jobs':jobs,'capacity':self.capacity(),'repository':{'public':True,'authentication_required':False},'busy':self.busy,'favorite_count':len(library.favorite_list(self)['entries'])}
+  return {'version':VERSION,'worlds':worlds,'jobs':jobs,'capacity':self.capacity(),'repository':{'public':True,'authentication_required':False},'catalogs':library.catalogs(self),'busy':self.busy,'favorite_count':len(library.favorite_list(self)['entries'])}
  def plan(self,data):
   require(set(data)<={'edition','name','memory_gib','port','cpus','public_server'},'Unknown provisioning option.')
   edition=data.get('edition');require(isinstance(edition,str) and re.fullmatch('(edition:[a-z0-9][a-z0-9-]{1,95}|local:[a-f0-9]{32})',edition),'Choose a prepared edition or a reviewed local module.')
@@ -158,6 +158,7 @@ class Agent:
   key=data.get('job');require(isinstance(key,str) and re.fullmatch('[a-f0-9]{32}',key),'Invalid job.')
   with self.lock:
    require(not self.busy,'Another provisioning job is running.',409);job=read_json(self.root/'jobs'/(key+'.json'));require(job and job['state'] in ('failed','interrupted'),'This job cannot be retried.',409)
+   if job.get('plan',{}).get('edition','').startswith('edition:') and not all(library.catalogs(self).values()):self.repo.request('/v1/entry?'+urlencode({'id':job['plan']['edition']}))
    job['state']='running';self.busy=True;self.progress(job,'Resuming deployment');threading.Thread(target=contextvars.copy_context().run,args=((nwsync.run_job,self,job) if job.get('kind')=='nwsync' else (self.install,job)),daemon=True).start();return {'job':key}
  def prepare_settings(self,w):
   return game_settings.prepare(self,w)
@@ -282,13 +283,15 @@ class Agent:
   if action.startswith('transfer_'):return transfers.dispatch(self,action,data)
   if action=='encryption_status':return security.status(self)
   if action=='encryption_save':return security.change(self,data)
+  if action=='catalogs_save':
+   with self.lock:return library.save_catalogs(self,data)
   if action=='database_status':return managed_database.status(self)
   if action=='database_initialize':
    require(data.get('confirm') is True,'Confirm initializing private MariaDB.')
    with self.lock:return managed_database.start_async(self)
   if action.startswith('local_'):
    with self.lock:
-    actions={'local_list':lambda:local_modules.listing(self),'local_detail':lambda:local_modules.detail(self,data),'local_create':lambda:local_modules.create(self,data),'local_upload_begin':lambda:local_modules.begin_upload(self,data),'local_scan':lambda:local_modules.scan(self,data),'local_finalize':lambda:local_modules.finalize(self,data),'local_remove':lambda:local_modules.remove(self,data),'local_favorite':lambda:local_modules.favorite(self,data),'local_drop_upload':lambda:local_modules.drop_upload(self,data)}
+    actions={'local_list':lambda:local_modules.listing(self),'local_detail':lambda:local_modules.detail(self,data),'local_create':lambda:local_modules.create(self,data),'local_upload_begin':lambda:local_modules.begin_upload(self,data),'local_upload_check':lambda:local_modules.check_upload(self,data),'local_draft':lambda:local_modules.save_draft(self,data),'local_preview':lambda:local_modules.preview(self,data),'local_scan':lambda:local_modules.scan(self,data),'local_finalize':lambda:local_modules.finalize(self,data),'local_remove':lambda:local_modules.remove(self,data),'local_favorite':lambda:local_modules.favorite(self,data),'local_drop_upload':lambda:local_modules.drop_upload(self,data)}
     require(action in actions,'Unknown local import action.',404);return actions[action]()
   if action=='overview':return self.overview()
   if action=='updates':return updates.check(self,VERSION,data.get('force') in (True,'true','1'))
@@ -403,7 +406,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     with self.server.agent.lock:
      self.server.agent.authorize_stream('local_upload',{'id':parts[2]},self.headers.get('X-Local-Session',''));value=local_modules.upload(self.server.agent,parts[2],parts[3],offset,raw)
    else:
-    require(self.path=='/' and 0<length<=1024**2,'Invalid request length.');req=json.loads(self.rfile.read(length));require(isinstance(req,dict) and set(req)<={'action','data','session'} and {'action','data'}<=set(req) and isinstance(req['data'],dict) and (length<=65536 or req['action']=='local_finalize'),'Invalid request.');value=self.server.agent.authorized(req['action'],req['data'],req.get('session',''))
+    require(self.path=='/' and 0<length<=1024**2,'Invalid request length.');req=json.loads(self.rfile.read(length));require(isinstance(req,dict) and set(req)<={'action','data','session'} and {'action','data'}<=set(req) and isinstance(req['data'],dict) and (length<=65536 or req['action'] in ('local_finalize','local_draft','local_preview')),'Invalid request.');value=self.server.agent.authorized(req['action'],req['data'],req.get('session',''))
    status=200
   except Fault as e:value={'error':str(e)};status=e.status
   except Exception:value={'error':'The local operation could not finish. Review the current job and try again.'};status=500

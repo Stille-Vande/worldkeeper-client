@@ -11,7 +11,7 @@ def check(agent,installed,force=False):
  finally:agent.update_lock.release()
 def _check(agent,installed,force=False):
  path=agent.root/'release-check.json';saved=read_json(path,{})
- if saved and time.time()-saved.get('checked_at',0)<(30 if force or saved.get('error') else 3600):result=dict(saved)
+ if not force or saved and time.time()-saved.get('checked_at',0)<30:result=dict(saved)
  else:
   try:
    value=release_io.metadata(json.loads(release_io.download(URL,16384)))

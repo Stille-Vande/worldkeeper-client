@@ -6,7 +6,8 @@ An automated, containerized NWN:EE adventure and persistent world provisioning c
 
 ## What it does
 
-- Browse public module catalogs or import your own module and supporting files.
+- Browse public module catalogs or import your own module and supporting files with a guided dependency review.
+- Turn off either public directory, or both for personal-module hosting; local accounts and server management remain available.
 - Download checksum-verified server and player dependencies; provision a stopped world before starting it.
 - Manage server settings, allocation, players, saves, archives, exports and imports from a local web console.
 - Use local usernames, passwords and per-user permissions, stored in a private MariaDB.
@@ -36,7 +37,7 @@ The root `install.py` and standalone Python installer install the same published
 
 The management worker controls Docker and therefore has effective host-administrator privileges. The worker and the temporary update helper receive the Docker socket. Game, database, console and NWSync containers do not.
 
-The stack publishes only TCP/UDP 5121, but it is **not offline or outbound-network isolated**. Catalogs, downloads, updates, image/package builds and game services need external connections. See [architecture](docs/ARCHITECTURE.md), the [external destination inventory](docs/NETWORK.md), [recovery guidance](docs/RECOVERY.md), the [manual](client/README.md#network-and-trust-disclosure), and [security reporting](SECURITY.md).
+The stack publishes only TCP/UDP 5121, but it is **not offline or outbound-network isolated**. Enabled catalogs and downloads, requested updates, image/package builds and game services can need external connections. Both public directories can be disabled; update checks are manual. See [architecture](docs/ARCHITECTURE.md), the [external destination inventory](docs/NETWORK.md), [recovery guidance](docs/RECOVERY.md), the [manual](client/README.md#network-and-trust-disclosure), and [security reporting](SECURITY.md).
 
 Tests and security scans reduce risk; they do not prove that software contains no vulnerabilities. This repository contains client source and synthetic tests, not production credentials, security incident reports, game assets or the community module archive.
 
@@ -60,3 +61,5 @@ Worldkeeper's original code is licensed under **GNU GPL version 3 only** (`GPL-3
 ### NWNX plugins
 
 Open a server's **Manage → NWNX plugins** tab to choose its plugins and read their official documentation. Stop the server before saving changes. All plugins from the bundled official NWNX release are installed; each world's template supplies its starting selection. [Runtime details and limits](docs/NWNX.md).
+
+Questions, requests and feedback belong in [GitHub Discussions](https://github.com/Stille-Vande/worldkeeper-client/discussions). Use [Issues](https://github.com/Stille-Vande/worldkeeper-client/issues) for reproducible bugs and the [private security-reporting process](SECURITY.md) for suspected vulnerabilities.

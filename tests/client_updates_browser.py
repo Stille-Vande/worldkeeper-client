@@ -34,7 +34,7 @@ with sync_playwright() as p:
    page.route('**/*',route);page.goto('https://localhost:5121/');navigate(page, 'updates');expect(page.get_by_role('link',name='GitHub source',exact=True)).to_have_attribute('href','https://github.com/Stille-Vande/worldkeeper-client')
    if installer:
     expect(page.get_by_role('button',name='Review update',exact=True)).to_be_disabled();page.get_by_role('button',name='Check for updates',exact=True).click();page.get_by_role('button',name='Review update',exact=True).click();expect(page.get_by_text('Release SHA-256: '+'a'*64,exact=True)).to_be_visible();assert not writes
-    page.get_by_role('button',name='Install update',exact=True).click();expect(page.get_by_text('Management services are restarting. Waiting to reconnect…',exact=True)).to_be_visible(timeout=10000);expect(page.get_by_text('Your client is up to date.',exact=True)).to_be_visible(timeout=10000);assert writes==['update_install']
+    page.get_by_role('button',name='Install update',exact=True).click();expect(page.get_by_text('Management services are restarting. Waiting to reconnect…',exact=True)).to_be_visible(timeout=10000);expect(page.get_by_text('No newer release was found at the last check.',exact=True)).to_be_visible(timeout=10000);assert writes==['update_install']
    else:expect(page.get_by_role('button',name='Review update',exact=True)).to_have_count(0)
    for width in (1440,390,320):
     page.set_viewport_size({'width':width,'height':1000});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(OUT/(engine+'-update-'+str(installer)+'-'+str(width)+'.png')))

@@ -3,6 +3,20 @@ import hashlib,json,re,secrets,shutil,time
 from urllib.parse import urlencode
 from .common import json_paths,remove_json,json_exists,json_mtime,purge_json,Fault,require,read_json,atomic_json,safe,checksum
 
+def catalogs(agent):
+ value=read_json(agent.root/'catalog-settings.json',{})
+ return {k:value.get(k,True) is True for k in ('adventures','worlds')}
+
+def save_catalogs(agent,data):
+ require(set(data)=={'adventures','worlds'} and all(type(v) is bool for v in data.values()),'Choose which public directories to enable.')
+ require(not agent.busy,'Wait for the current preparation or download to finish.',409)
+ atomic_json(agent.root/'catalog-settings.json',data)
+ # A previously approved catalog plan must not bypass a newly disabled directory.
+ for path in json_paths(agent.root/'plans','*.json'):
+  if read_json(path,{}).get('edition','').startswith('edition:'):remove_json(path)
+ agent.audit(None,'Public directories changed',', '.join(k+': '+('enabled' if v else 'disabled') for k,v in data.items()))
+ return data
+
 
 def provisioning_defaults(agent,data):
  """Resolve display metadata without downloading files or reserving resources."""

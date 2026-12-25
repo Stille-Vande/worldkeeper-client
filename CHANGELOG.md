@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.4 — Personal modules and optional directories
+
+- Guide personal imports through upload, file checks, server setup and review. Show missing server/player HAKs and TLKs, conflicting destinations and lowercase filename adjustments before saving.
+- Save unfinished choices locally; retain matching file choices when adding dependencies. Resume uploads by verifying every received byte range and safely retry chunks after interrupted acknowledgements.
+- Choose native persistence or private MariaDB and the bundled official NWNX plugins. Templates use the existing provisioning and server-administration screens; imported game resources remain unchanged.
+- Add separate Adventures and Persistent worlds directory checkboxes, both enabled by default. Disabling both stops catalog API downloads and browsing while retaining personal imports and existing servers.
+- Check GitHub for updates only on explicit request. Opening Client & updates reads the last local result. Verified release installation and recovery remain unchanged.
+- Document private-PW operation, network boundaries, import validation and community support. No changes to game content, player data, ports or existing account permissions.
+
+- Validation: 170 unit tests on Python 3.12 and 3.13; eight browser suites in Chromium and Firefox; source checks, repository/history secret scanning, Python dependency audit and high-severity static analysis. These checks do not certify gameplay or complete security.
+
 ## 0.9.3 — Themes and Python installation
 
 - Add six local console themes, with Forest as the default and alphabetized choices. Theme preferences stay in the browser.

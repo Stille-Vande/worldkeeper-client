@@ -5,7 +5,7 @@
  function leave(){generation++;clearTimeout(timer);timer=null;}
  async function page(){
   leave();const mine=generation,box=K.content();box.replaceChildren();const panel=el('section',undefined,'card'),status=el('div'),progress=el('div');progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');
-  const check=el('button','Check for updates');check.onclick=()=>load(true);panel.append(el('h2','Worldkeeper client'),check,status,progress);box.append(panel);
+  const check=el('button','Check for updates');check.onclick=()=>load(true);panel.append(el('h2','Worldkeeper client'),check,status,progress);box.append(panel);K.catalogControls(box);
   const source=el('section',undefined,'card');source.append(el('h2','Source & license'),el('p','Worldkeeper is licensed under GPLv3. Published release packages contain the client source and license notices. Community content retains its own licenses.'));
   const links=el('div',undefined,'actions');links.append(link('GitHub source','https://github.com/Stille-Vande/worldkeeper-client'),link('Releases & checksums','https://github.com/Stille-Vande/worldkeeper-client/releases'),link('GPLv3 license','https://github.com/Stille-Vande/worldkeeper-client/blob/main/LICENSE'));source.append(links);box.append(source);
   function showJob(v){
@@ -28,7 +28,7 @@
    clearTimeout(timer);check.disabled=true;
    try{
     const v=await api('updates'+(force?'?force=true':''));if(mine!==generation)return;
-    status.replaceChildren(el('p','Installed: '+v.installed+(v.latest?' · Latest: '+v.latest:'')),el('p',v.error||(v.available?'An update is available.':'Your client is up to date.'),v.error?'error':undefined));
+    status.replaceChildren(el('p','Installed: '+v.installed+(v.latest?' · Latest: '+v.latest:'')),el('p',v.error||(v.available?'An update is available.':v.checked_at?'No newer release was found at the last check.':'Updates have not been checked. Use Check for updates to contact GitHub.'),v.error?'error':undefined));
     if(v.checked_at)status.append(el('p','Last checked: '+new Date(v.checked_at*1000).toLocaleString()));
     const provenance=v.provenance||{status:'UNKNOWN'},integrity=el('details');
     integrity.append(el('summary','Installation details · '+provenance.status));

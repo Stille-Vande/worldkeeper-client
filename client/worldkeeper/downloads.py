@@ -22,10 +22,16 @@ def validate_manifest(value):
  return m
 
 class Repository:
- def __init__(self,cache):
+ def __init__(self,cache,catalogs=lambda:{'adventures':True,'worlds':True}):
+  self.catalogs=catalogs
   self.cache=Path(cache);self.http=requests.Session();self.http.trust_env=False;self.http.headers["User-Agent"]="Worldkeeper/0.1 (+https://client.dungeon-master.ai)"
  def request(self,path):
   require(path.startswith(('/v1/manifest?','/v1/entry?','/v1/catalog?')) and '://' not in path,'Unsupported public repository request.')
+  policy=self.catalogs();require(any(policy.values()),'Public directories are disabled. Use My modules for local imports.',403)
+  if not all(policy.values()) and path.startswith('/v1/manifest?'):
+   from urllib.parse import parse_qs,urlencode
+   key=parse_qs(path.split('?',1)[1]).get('id',[''])[0]
+   self.request('/v1/entry?'+urlencode({'id':key}))
   headers={}
   try:
    with self.http.request('GET',API+path,headers=headers,timeout=(10,45),allow_redirects=False,stream=True) as r:
@@ -35,6 +41,9 @@ class Repository:
     import json
     value=json.loads(raw)
     require(r.status_code<300,value.get('error','Repository request failed.'),r.status_code)
+    if not all(policy.values()):
+     if path.startswith('/v1/entry?'):require(policy.get({'pw':'worlds','adventure':'adventures'}.get(value.get('category')),False),'This public directory is disabled by your administrator.',403)
+     if path.startswith('/v1/catalog?'):raise Fault('Browse the enabled directory in the console.',403)
     return value
   except (requests.RequestException,ValueError):raise Fault('Repository connection failed. Retry when the connection is available.',503) from None
  def verified(self,path,info):
@@ -51,6 +60,7 @@ class Repository:
   offset=partial.stat().st_size if partial.exists() else 0
   if offset>info['bytes']:partial.unlink();offset=0
   if offset==info['bytes'] and self.verified(partial,info):os.replace(partial,target);return target
+  require(any(self.catalogs().values()),'Public directories are disabled; repository downloads are unavailable.',403)
   headers={'Range':'bytes='+str(offset)+'-'} if offset else {}
   try:
    with self.http.get(API+'/v1/files/'+sha,headers=headers,timeout=(10,60),stream=True,allow_redirects=False) as response:

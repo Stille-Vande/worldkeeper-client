@@ -105,15 +105,16 @@ Use **Client & updates → Check for updates → Review update → Install updat
 Initial installation uses Git; subsequent updates use published GitHub release
 packages, not a checkout of the development branch. Update installation has a
 separate `host.update_install` permission, included for local administrators.
-Read-only update access does not grant software-installation authority.
+Read-only update access does not grant software-installation authority. Opening this page reads the last local check; it does not contact GitHub. Press Check for updates to request a new check. Checks within 30 seconds reuse the latest result.
 
 Stop every world and finish provisioning, transfers and imports first. Updates
 require at least 8 GiB free for builds, plus the size of the managed database and
 2 GiB reserve for its recovery snapshot. Release metadata and archives use HTTPS;
 redirects are restricted to GitHub's repository/asset hosts. The updater verifies
 SHA-256, byte length, archive paths and the selected version before execution.
-Checksums share the release publisher's trust boundary; independent cryptographic
-release signing is not implemented.
+The release archive and asset inventory must also pass GitHub build-attestation
+verification against the expected repository, workflow and source commit. A
+checksum alone is not publisher authentication. See [release verification](../docs/RELEASES.md).
 
 A temporary installation-scoped updater container builds the release images while
 management remains available. It then pauses management and MariaDB, snapshots
@@ -187,24 +188,66 @@ the installation are not tracked and may be removed separately.
 
 ## Your own modules
 
-My modules imports a `.mod`, supporting files or a ZIP package from your machine.
-Folder selection is also supported. Files remain local; no external identity
-or repository upload is required. Review the server paths and player-file
-audiences, choose the starting module and persistence type, then prepare and
-provision. Provisioning leaves the game stopped. Required HAK/TLK dependencies
-must be included for both server and players. The instance's player-files link
-creates a local ZIP containing only the files assigned to players.
+**My modules → Add your module** accepts a `.mod`, supporting files, a folder,
+or a ZIP package. Name it as players know it, then follow four steps:
 
-Imports keep originals and deduplicate extracted files in the local cache.
-Module structure and declared dependencies are checked; this does not repair
-scripts or certify gameplay compatibility with NWN:EE. ZIP traversal, symlinks
-and archive installers are rejected or excluded; arbitrary plugins and programs
-are never executed. For RAR/7z, extract locally first. Existing player saves and
-servervaults are not deployment-template content. Native database files may be
-included; SQL documents are retained as references and are not executed.
+1. **Upload:** large files use bounded chunks. Pause safely, or return after an
+   interruption and reselect the same file. Every received byte range is checked
+   before resuming; a same-name, same-size file with different contents is rejected.
+   Keep the browser open while uploading. File checking continues on the worker.
+2. **Check files:** see declared HAK/TLK requirements for every included module,
+   with separate server and player availability. Review destination conflicts,
+   lowercase filename normalization and the expandable file-placement table.
+   Add missing files without losing choices for unchanged resources.
+3. **Server setup:** choose the starting module, native/NWN SQLite or private
+   MariaDB persistence, and official bundled NWNX plugins. MariaDB requires NWNX
+   SQL and creates an empty, restricted database for the instance. Existing scripts
+   must use its connection; the importer does not translate persistence code or
+   execute uploaded SQL. ServerLogRedirector retains the launcher's logging default.
+4. **Review:** inspect the file counts, runtime choices and checks, then save the
+   reusable template. Use Provision separately; the server remains stopped.
 
-Content-pack browsing is private to the central repository. Public Worlds and
-Adventures continue to deliver required HAK/TLK dependencies with ready editions.
+Draft choices are saved on this host and survive a refresh. My modules has search,
+status filters and favorites. A provisioned personal module uses the same settings,
+plugins, players, backups, archive and deletion screens as a catalog module.
+Its player-files link creates a local ZIP containing only files assigned to players.
+Both server and player copies of declared HAK/TLK requirements must be present.
+
+Original uploads and SHA-256 checksums are retained in the local cache. Matching
+resources are deduplicated; case normalization changes deployment filenames, not
+resource bytes. Structural/dependency checks are separate from provisioning,
+startup, player entry and gameplay validation. Import success certifies none of
+those runtime/gameplay stages. No scripts or HAK/TLK contents are repaired.
+
+ZIP traversal, links, unsupported entries and executable installers are rejected
+or excluded. Extract RAR/7z locally first. Custom NWNX binaries are not accepted.
+Existing player saves/servervaults belong in private world exports, not deployment
+templates. Native database files can be included: stop the source server before
+copying them. SQL documents stay as references and are not executed.
+
+### Personal hosting without public directories
+
+Open **Public directories** under My modules or Client & updates. Adventures and
+Persistent worlds both default to enabled, including on existing installations.
+A local account with `host.security` permission can change these host-wide choices.
+Turn both off to hide the listings and reject catalog API requests and new remote
+file downloads. An active preparation/download must finish before changing them.
+Old catalog provisioning reviews are invalidated; saved servers, characters,
+archives, downloaded resources and personal templates are retained.
+
+No catalog service is needed to import local files, provision them from the local
+cache or administer an existing server. Updates remain a separate, manual GitHub
+operation using the established verified-release and recovery path. `git pull`
+inside the source checkout does not update a running installation; use the console
+updater. No second update script or automatic background updater is required.
+
+This is application-level independence, not an air gap or network firewall.
+Initial installation and updates still need release/verifier, image and package
+sources. NWN, enabled plugins, public listing, NWSync and administrator-selected
+external databases can have network requirements of their own. For a private PW,
+restrict management access, leave public game listing off if appropriate, review
+enabled plugins and apply/test suitable host egress rules. Full offline bootstrap
+or offline verification is not currently supported. See [network inventory](../docs/NETWORK.md).
 
 
 ## Users and management storage
@@ -298,8 +341,8 @@ power. No game, database, builder or browser console receives that socket. Local
 host/origin checks, session authorization and container restrictions reduce risk;
 they are not a guarantee against host compromise.
 
-Public catalogs, manifests and files use the central web/API service; update
-checks and packages use GitHub releases. Installing/upgrading also downloads
+Enabled public catalogs, manifests and files use the central web/API service;
+explicitly requested update checks and packages use GitHub releases. Installing/upgrading also downloads
 container images and OS/Python packages. Games may contact public game services.
 The worker/game networks do not have a destination allowlist or enforced outbound
 firewall. Local accounts, credentials, private modules and saves are not uploaded

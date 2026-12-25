@@ -27,8 +27,8 @@ Export ZIPs include world data and credentials and are not encrypted. Keep them 
 
 ## Network connections
 
-- Browser: local administration, plus the public catalog frames used for browsing modules.
-- Worker: catalog API, manifests, dependency files and the GitHub release service.
+- Browser: local administration, plus enabled public catalog frames used for browsing modules.
+- Worker: enabled catalog API, manifests and dependency files; GitHub release checks only when requested. Personal module provisioning uses local resources.
 - Installation/update: image registries and OS/Python package sources used by Docker builds.
 - Game: public game services and any behavior implemented by the selected module/plugins.
 - NWSync: public player-resource downloads only when explicitly enabled; off by default.

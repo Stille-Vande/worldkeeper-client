@@ -89,6 +89,75 @@ class Local(Client):
   files=local.player_files(self.agent,w['id']);raw=b''.join(local.player_zip(self.agent,files))
   with zipfile.ZipFile(io.BytesIO(raw)) as z:self.assertEqual(z.read('music/owned.bmu'),b'owned music');self.assertNotIn('settings.tml',z.namelist());self.assertNotIn('modules/owned.mod',z.namelist())
 
+
+ def test_resume_checks_exact_bytes_and_replays_without_appending(self):
+  key=self.create();raw=module_bytes();u=local.begin_upload(self.agent,{'id':key,'name':'owned.mod','bytes':len(raw)})['upload']
+  local.upload(self.agent,key,u,0,raw[:30])
+  resumed=local.begin_upload(self.agent,{'id':key,'upload':u,'name':'owned.mod','bytes':len(raw)})
+  self.assertEqual(resumed['offset'],30)
+  self.assertTrue(local.check_upload(self.agent,{'id':key,'upload':u,'offset':0,'bytes':30,'sha256':hashlib.sha256(raw[:30]).hexdigest()})['verified'])
+  for action in (lambda:local.check_upload(self.agent,{'id':key,'upload':u,'offset':0,'bytes':30,'sha256':'0'*64}),lambda:local.upload(self.agent,key,u,0,b'x'*30)):
+   with self.assertRaisesRegex(Fault,'differs'):action()
+  self.assertEqual(local.upload(self.agent,key,u,0,raw[:30])['offset'],30)
+  local.upload(self.agent,key,u,30,raw[30:]);self.assertEqual(self.scan(key)['state'],'review')
+  self.assertTrue(local.upload(self.agent,key,u,0,raw)['complete'])
+  self.assertEqual(local.upload_path(self.agent,local.read(self.agent,key),local.read(self.agent,key)['uploads'][0]).read_bytes(),raw)
+  other=self.create()
+  with self.assertRaises(Fault):local.check_upload(self.agent,{'id':other,'upload':u,'offset':0,'bytes':30,'sha256':hashlib.sha256(raw[:30]).hexdigest()})
+  with self.assertRaises(Fault):local.begin_upload(self.agent,{'id':key,'upload':u,'name':'owned.mod','bytes':True})
+ def test_resume_recovers_completed_write_before_metadata_ack(self):
+  key=self.create();raw=module_bytes();u=self.upload(key,'owned.mod',raw);row=local.read(self.agent,key);row['uploads'][0]['complete']=False;local.write(self.agent,row)
+  self.assertTrue(local.begin_upload(self.agent,{'id':key,'upload':u,'name':'owned.mod','bytes':len(raw)})['complete'])
+  self.assertEqual(self.scan(key)['state'],'review')
+ def test_saved_draft_survives_added_dependencies_and_removed_sources(self):
+  key,detail=self.prepare([('modules/Owned.mod',module_bytes(['owned'])),('override/owned.2da',b'2DA V2.0')])
+  extra=next(f for f in detail['files'] if f['source'].endswith('.2da'));draft={'files':{extra['id']:{'included':False}},'module':'owned.mod','database':'mariadb','nwnx_enabled':True,'plugins':['SQL'],'step':'setup'}
+  saved=local.save_draft(self.agent,{'id':key,'revision':detail['revision'],'draft':draft});self.assertNotEqual(saved['revision'],detail['revision'])
+  with self.assertRaisesRegex(Fault,'changed'):local.save_draft(self.agent,{'id':key,'revision':detail['revision'],'draft':draft})
+  u=self.upload(key,'spare.txt',b'notes');self.upload(key,'owned.hak',archive_bytes(b'HAK ',[]));detail=self.scan(key)
+  self.assertEqual(detail['draft']['database'],'mariadb');self.assertEqual(detail['draft']['files'][extra['id']],{'included':False})
+  local.drop_upload(self.agent,{'id':key,'upload':u,'confirm':True});detail=self.scan(key)
+  self.assertEqual(detail['draft']['plugins'],['SQL']);self.assertFalse(detail['draft']['files'][extra['id']]['included'])
+  report=local.preview(self.agent,{'id':key,'revision':detail['revision'],**detail['draft']});self.assertTrue(report['ready']);self.assertIn('SQL',report['plugins'])
+ def test_preflight_explains_missing_audiences_conflicts_and_case(self):
+  key,detail=self.prepare([('modules/Owned.mod',module_bytes(['owned'],'owned')),('hak/OWNED.HAK',archive_bytes(b'HAK ',[]))])
+  base={'id':key,'revision':detail['revision'],'module':'owned.mod'};report=local.preview(self.agent,base)
+  self.assertFalse(report['ready']);self.assertEqual(report['validation']['startup'],'not_run');self.assertEqual(report['validation']['player_entry'],'not_run')
+  self.assertTrue(report['case_adjustments']);self.assertEqual(len(report['dependencies']),2)
+  hak=next(f for f in detail['files'] if f['destination']=='hak/owned.hak');report=local.preview(self.agent,base|{'files':{hak['id']:{'audience':'server'}}})
+  self.assertFalse(next(d for d in report['dependencies'] if d['path']=='hak/owned.hak')['client'])
+  self.upload(key,'owned.hak',archive_bytes(b'HAK ',[]));detail=self.scan(key);report=local.preview(self.agent,base|{'revision':detail['revision']});self.assertTrue(report['conflicts'])
+ def test_runtime_choices_are_bounded_and_recorded_in_template(self):
+  key,detail=self.prepare();base={'id':key,'revision':detail['revision'],'module':'owned.mod'}
+  for options in ({'plugins':['arbitrary.so']},{'plugins':['SQL','SQL']},{'database':'mariadb','plugins':[]},{'database':'mariadb','nwnx_enabled':False}):
+   self.assertFalse(local.preview(self.agent,base|options)['ready'])
+  self.save(key,detail,nwnx_enabled=False,plugins=[]);req=local.manifest(self.agent,key)['manifest']['requirements'];self.assertFalse(req['config']['nwnx_enabled']);self.assertEqual(req['plugins'],[])
+ def test_disabled_directories_stay_local_and_preserve_worlds(self):
+  from worldkeeper import access,state_store,updates
+  self.assertEqual(library.catalogs(self.agent),{'adventures':True,'worlds':True});self.assertTrue(state_store.managed_key('catalog-settings.json'))
+  with self.assertRaises(Fault):access.check(self.agent,{'permissions':['host.imports'],'worlds':'*'},'catalogs_save',{})
+  with self.assertRaises(Fault):library.save_catalogs(self.agent,{'worlds':False,'adventures':'false'})
+  self.agent.busy=True
+  with self.assertRaises(Fault):library.save_catalogs(self.agent,{'worlds':False,'adventures':False})
+  self.agent.busy=False;library.save_catalogs(self.agent,{'adventures':False,'worlds':False})
+  with patch.object(self.agent.repo.http,'request',side_effect=AssertionError('No catalog network')),patch.object(self.agent.repo.http,'get',side_effect=AssertionError('No file network')),patch.object(updates.release_io,'download',side_effect=AssertionError('No automatic update check')):
+   for path in ('/v1/entry?id=edition:owned','/v1/manifest?id=edition:owned','/v1/catalog?q='):
+    with self.assertRaisesRegex(Fault,'disabled'):self.agent.repo.request(path)
+   with self.assertRaisesRegex(Fault,'disabled'):self.agent.repo.fetch({'sha256':'a'*64,'md5':'b'*32,'bytes':5})
+   self.assertFalse(updates.check(self.agent,'0.9.3')['available'])
+   self.test_personal_module_provisions_offline_and_never_starts()
+ def test_one_directory_disabled_enforces_category_and_invalidates_plans(self):
+  from worldkeeper.common import atomic_json
+  path=self.root/'plans'/('a'*32+'.json');atomic_json(path,{'edition':'edition:owned'})
+  library.save_catalogs(self.agent,{'adventures':False,'worlds':True});self.assertFalse(path.exists())
+  response=Mock();response.__enter__=Mock(return_value=response);response.__exit__=Mock(return_value=False);response.status_code=200
+  response.iter_content.return_value=[json.dumps({'id':'edition:owned','category':'adventure'}).encode()]
+  with patch.object(self.agent.repo.http,'request',return_value=response) as get:
+   with self.assertRaisesRegex(Fault,'disabled'):self.agent.repo.request('/v1/manifest?id=edition:owned')
+   self.assertEqual(get.call_count,1);self.assertIn('/v1/entry?',get.call_args.args[1])
+   response.iter_content.return_value=[json.dumps({'id':'edition:owned','category':'pw'}).encode()]
+   self.assertEqual(self.agent.repo.request('/v1/entry?id=edition:owned')['category'],'pw')
+
 class UploadWeb(BaseWeb):
  def test_chunk_upload_requires_local_session_origin_and_csrf(self):
   path='/api/local-upload/'+'a'*32+'/'+'b'*32;headers={'Content-Type':'application/octet-stream','X-Upload-Offset':'0','Origin':self.base}

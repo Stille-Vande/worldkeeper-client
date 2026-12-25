@@ -2,7 +2,7 @@
 import fnmatch,hashlib,json,os,re,secrets,tarfile,threading,time
 from pathlib import Path
 from .common import Fault,require,encoded
-ROOT_KEYS={'authentication.json','login-attempts.json','repository.json','connection-pending.json','favorites.json','release-check.json','engine-cpus.json','encryption.json'}
+ROOT_KEYS={'catalog-settings.json','authentication.json','login-attempts.json','repository.json','connection-pending.json','favorites.json','release-check.json','engine-cpus.json','encryption.json'}
 PATTERNS=('transfers/*.json','worlds/*.json','jobs/*.json','plans/*.json','history/*.json','local-modules/*/record.json','instances/*/manifest.json','instances/*/database.json','instances/*/database-seed-receipt.json','instances/*/settings-pending.json','instances/*/progress-restore.json','instances/*/settings-history/*.json','users/*.json','sessions/*.json','login-flows/*.json','user-favorites/*.json')
 STORES={}
 def matches(key,pattern):return len(key.split('/'))==len(pattern.split('/')) and fnmatch.fnmatchcase(key,pattern)

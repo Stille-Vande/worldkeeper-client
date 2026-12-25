@@ -1,6 +1,6 @@
 # Contributing
 
-Open an issue for a reproducible client bug or a focused improvement. Use the [private reporting process](SECURITY.md) for vulnerabilities. Keep credentials, saved games and third-party module content out of issues and pull requests.
+Use [Discussions](https://github.com/Stille-Vande/worldkeeper-client/discussions) for feature requests, questions and feedback. Open an issue for a reproducible client bug. Use the [private reporting process](SECURITY.md) for vulnerabilities. Keep credentials, saved games and third-party module content out of issues and pull requests.
 
 Changes contributed to this repository are licensed under GPL-3.0-only. Preserve existing third-party notices. Contributors must have the right to share their contributions; community module authors retain their own rights.
 

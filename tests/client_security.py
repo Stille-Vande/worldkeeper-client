@@ -38,7 +38,7 @@ class Security(Client):
     assert size==4096
     self.reads+=1;return b'x'*size
   response=Response()
-  with patch.object(updates.release_io,'open_url',return_value=response):result=updates.check(self.agent,'0.6.3')
+  with patch.object(updates.release_io,'open_url',return_value=response):result=updates.check(self.agent,'0.6.3',True)
   self.assertTrue(result['error']);self.assertEqual(response.reads,5);self.assertTrue(response.closed)
  def test_dotnet_without_world_assembly_is_rejected_before_game_mutation(self):
   w=self.world()

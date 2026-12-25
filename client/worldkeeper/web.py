@@ -11,9 +11,10 @@ app=Flask(__name__,static_folder=None);app.config['MAX_CONTENT_LENGTH']=65536
 if os.environ.get('WORLDKEEPER_TRUST_EDGE')=='1':app.wsgi_app=ProxyFix(app.wsgi_app,x_for=1,x_proto=1,x_host=0,x_port=0,x_prefix=0)
 ROOT=Path(__file__).parent/'static';AUTH=Path(os.environ.get('WORLDKEEPER_AUTH','/auth'));attempts={}
 READS={'plugins','edition_defaults','nwsync_status','encryption_status','overview','logs','details','native_settings','settings_history','players','backups','downloads','favorites','history','updates','local_list','local_detail','database_status','users','management_status'}
-WRITES={'plugins_save','nwsync_settings','nwsync_build','encryption_save','password_change','plan','provision','retry','start','stop','restart','settings','reset_settings','dm_password','database','settings_preview','settings_apply','credentials','allocation','archive','restore_preview','restore','delete_instance','favorite','cache_prune','chapter','broadcast','save_players','kick','backup_create','backup_restore','backup_delete','local_create','local_upload_begin','local_scan','local_finalize','local_remove','local_favorite','local_drop_upload','database_initialize','database_connection','user_save','user_revoke_sessions'}
+WRITES={'plugins_save','nwsync_settings','nwsync_build','encryption_save','password_change','plan','provision','retry','start','stop','restart','settings','reset_settings','dm_password','database','settings_preview','settings_apply','credentials','allocation','archive','restore_preview','restore','delete_instance','favorite','cache_prune','chapter','broadcast','save_players','kick','backup_create','backup_restore','backup_delete','local_create','local_upload_begin','local_upload_check','local_draft','local_preview','local_scan','local_finalize','local_remove','local_favorite','local_drop_upload','database_initialize','database_connection','user_save','user_revoke_sessions'}
 READS.update(('transfer_list','transfer_status','update_status'))
 WRITES.add('update_install')
+WRITES.add('catalogs_save')
 WRITES.update(('transfer_export','transfer_begin','transfer_review','transfer_import','transfer_remove'))
 
 def config():return read_json(AUTH/'web.json',{'hosts':['localhost','127.0.0.1'],'port':5121})
@@ -32,7 +33,7 @@ def boundary():
  require(request.host in allowed,'Unrecognized local console address.',400)
  require(request.method in ('GET','POST','HEAD'),'Method not allowed.',405)
  if request.path.startswith(('/api/local-upload/','/api/transfer-upload/')):request.max_content_length=4*1024**2
- elif request.path=='/api/local_finalize':request.max_content_length=1024**2
+ elif request.path in ('/api/local_finalize','/api/local_draft','/api/local_preview'):request.max_content_length=1024**2
  if request.method=='POST':require(request.headers.get('Origin')==request.scheme+'://'+request.host and request.headers.get('Sec-Fetch-Site') in (None,'same-origin'),'Origin is not allowed.',403)
 
 @app.after_request

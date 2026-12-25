@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.7 — More room for your worlds
+
+- The server administration workspace now uses the available screen width.
+- Enabled adventure and persistent-world libraries fill the space below their section controls, with the listings scrolling inside the browsing box. The layout follows the window size and browser zoom.
+- Disabled libraries remain local; their browse frames stay unloaded. Sign-in forms and reading dialogs keep their comfortable widths.
+
 ## 0.9.6 — Prepare player downloads when you need them
 
 - Downloading or provisioning a module now skips NWSync preparation. It stays disabled until you enable it in that server’s settings.

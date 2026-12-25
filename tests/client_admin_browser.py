@@ -75,8 +75,8 @@ with sync_playwright() as playwright:
   page.wait_for_timeout(5200);assert sticky.is_checked()!=old and search.input_value()=='sticky';page.get_by_role('button',name='Review changes',exact=True).click();page.get_by_role('button',name='Save settings',exact=True).click();page.get_by_text('Settings saved for the next Start.',exact=True).wait_for()
   page.get_by_role('searchbox',name='Find a setting').fill('sticky');assert page.locator('[data-setting="ruleset.combat.sticky-modes"]').is_checked()!=old
   page.get_by_role('button',name='Restore template defaults',exact=True).click();page.get_by_role('button',name='Save settings',exact=True).click();page.get_by_text('Settings saved for the next Start.',exact=True).wait_for()
-  for width in (1440,1024,390,320):
-   page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(engine,width,'settings');page.screenshot(path=str(OUT/(engine+'-admin-settings-'+str(width)+'.png')))
+  for width in (2560,1920,1477,1440,1024,390,320):
+   page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(engine,width,'settings');assert page.evaluate("()=>{const panel=document.querySelector('#admin-panel'),content=document.querySelector('#content');return Math.abs(panel.getBoundingClientRect().width-content.getBoundingClientRect().width)<2}"),(engine,width,'full administration width');page.screenshot(path=str(OUT/(engine+'-admin-settings-'+str(width)+'.png')))
   page.set_viewport_size({'width':1440,'height':1000});page.get_by_role('button',name='NWNX plugins',exact=True).click()
   expect(page.get_by_role('checkbox',name='Ruby',exact=True)).not_to_be_checked();page.get_by_role('searchbox',name='Find an NWNX plugin').fill('Ruby');page.get_by_role('checkbox',name='Ruby',exact=True).check()
   assert page.get_by_role('link',name='Ruby documentation').get_attribute('href').startswith('https://github.com/nwnxee/unified/')
@@ -99,5 +99,5 @@ with sync_playwright() as playwright:
   assert not errors,errors
   expected={'plugins_save','settings_preview','settings_apply','save_players','broadcast','kick','backup_create','backup_restore','backup_delete','archive','restore_preview','restore','delete_instance','favorite','cache_prune'}
   assert expected<={a for a,_ in writes},writes
-  results.append({'browser':engine,'admin_settings_draft_review_defaults':True,'archive_restore_delete':True,'favorites_download_cleanup':True,'players_backups_logs':True,'update_check':True,'responsive_widths':[1440,1024,390,320],'errors':errors});browser.close()
+  results.append({'browser':engine,'admin_settings_draft_review_defaults':True,'archive_restore_delete':True,'favorites_download_cleanup':True,'players_backups_logs':True,'update_check':True,'responsive_widths':[2560,1920,1477,1440,1024,390,320],'errors':errors});browser.close()
 (OUT/'client-admin-browser.json').write_text(json.dumps(results,indent=2));print(json.dumps(results))

@@ -65,20 +65,28 @@ def status(agent,w):
   live={'url':env.get('NWN_NWSYNCURL',''),'hash':env.get('NWN_NWSYNCHASH','')}
  state=ns.get('state','not-built')
  if state=='building' and not agent.busy:state='interrupted'
- return {'state':state,'enabled':ns.get('enabled',False),'needed':needed,'origin':base,'url':base+'/nwsync/'+w['id']+'/' if base else '', 'hash':ns.get('hash',''),'built_at':ns.get('built_at'),'bytes':ns.get('bytes',0),'changed':changed,'error':error or ns.get('error',''),'live':live,'revision':checksum(ns),'busy':agent.busy,'port':agent.config.get('console_port',5121),'listen':agent.config.get('console_listen','127.0.0.1'),'note':'NWSync starts disabled. Enable it here when you want automatic HAK/TLK downloads for players. Additional installation files remain available through Player files. Downloads use the administration TCP port and do not require a browser login.'}
+ return {'state':state,'enabled':ns.get('enabled',False),'needed':needed,'origin':base,'url':base+'/nwsync/'+w['id']+'/' if base else '', 'hash':ns.get('hash',''),'built_at':ns.get('built_at'),'bytes':ns.get('bytes',0),'changed':changed,'error':error or ns.get('error',''),'live':live,'revision':checksum(ns),'busy':agent.busy,'port':agent.config.get('console_port',5121),'listen':agent.config.get('console_listen','127.0.0.1'),'note':'NWSync starts disabled and does no preparation during module downloads. Enable it here to prepare automatic HAK/TLK downloads for players. Additional installation files remain available through Player files. Downloads use the administration TCP port and do not require a browser login.'}
 
 def configure(agent,w,data):
  from .settings import stopped
- stopped(agent,w);require(not agent.busy,'Wait for the current job to finish.',409)
+ stopped(agent,w);require(w['phase']=='ready' and not agent.busy,'Wait for provisioning and the current job to finish.',409)
  require(data.get('confirm') is True and type(data.get('enabled')) is bool and data.get('revision')==checksum(w.get('nwsync',{})),'Refresh and confirm the download settings.',409)
  base=origin(agent,data['origin']) if data.get('origin') else ''
  if data['enabled']:
   require(base,'Enter the address players can reach.')
   require(not ipaddress.ip_address(agent.config.get('console_listen','127.0.0.1')).is_loopback,'The console only listens on localhost. Run the installer with --listen followed by this host’s LAN address first.',409)
+  files=sources(agent,w);previous=w.get('nwsync',{});needed=len(files)>1
+  prepared=not needed or (previous.get('state')=='ready' and previous.get('hash') and previous.get('signature')==signature(files) and previous.get('fingerprint')==fingerprint(files) and (public(agent,w)/'manifests'/previous['hash']).is_file())
+  if not prepared:require(agent.config.get('nwsync_image'),'Update the client to install its NWSync builder.',409)
  ns=w.setdefault('nwsync',{});ns.update(enabled=data['enabled'],origin=base);agent.write(w);publish_access(agent,w);agent.audit(w,'NWSync settings','Player downloads '+('enabled' if data['enabled'] else 'disabled'))
- return {'ok':True,'message':'Download settings saved. Build or update downloads before the next Start.'}
+ if data['enabled']:
+  if not needed:
+   w['nwsync']={'enabled':True,'origin':base,'state':'not-needed','signature':signature(files)};agent.write(w);publish_access(agent,w)
+  elif not prepared:return queue(agent,w,{'confirm':True,'revision':checksum(ns)})
+ return {'ok':True,'message':'NWSync enabled. Downloads are ready for the next Start.' if data['enabled'] and needed else 'NWSync enabled. This module needs no HAK/TLK downloads.' if data['enabled'] else 'NWSync disabled. Prepared files are kept for reuse.'}
 
 def build(agent,w,progress=lambda message:None):
+ require(w.get('nwsync',{}).get('enabled'),'Enable NWSync in this server’s settings before rebuilding downloads.',409)
  require(agent.config.get('nwsync_image'),'Update the client to install its NWSync builder.',409)
  files=sources(agent,w);previous=dict(w.get('nwsync',{}));base=previous.get('origin',agent.config.get('nwsync_origin',''));enabled=previous.get('enabled',False)
  if len(files)==1:
@@ -134,6 +142,7 @@ def queue(agent,w,data):
  from .settings import stopped
  from .access import ACTOR
  stopped(agent,w);require(w['phase']=='ready' and not agent.busy,'Wait for provisioning to finish.',409);require(data.get('confirm') is True and data.get('revision')==checksum(w.get('nwsync',{})),'Refresh and confirm publishing player downloads.',409)
+ require(w.get('nwsync',{}).get('enabled'),'Enable NWSync in this server’s settings before rebuilding downloads.',409)
  job={'id':secrets.token_hex(16),'world':w['id'],'kind':'nwsync','state':'running','message':'Preparing player downloads','at':time.time(),'actor':{'subject':(ACTOR.get() or {}).get('subject','system')}}
  agent.busy=True;atomic_json(agent.root/'jobs'/(job['id']+'.json'),job)
  threading.Thread(target=run_job,args=(agent,job),daemon=True).start();return {'job':job['id'],'message':'Building downloads. Progress appears here and in provisioning history.'}

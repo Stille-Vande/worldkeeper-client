@@ -7,7 +7,7 @@ from .docker_api import Docker
 from .downloads import Repository,validate_manifest
 from . import settings as game_settings,library,admin,updates,local_modules,managed_database,access,nwsync,security,transfers,update_jobs,plugins as nwnx_plugins
 
-VERSION='0.9.5';LABEL='worldkeeper.installation'
+VERSION='0.9.6';LABEL='worldkeeper.installation'
 CPU_SLEEP='server.tweaks.power-saving.clients-required-to-disable'
 BASELINE={CPU_SLEEP:255,'server.tweaks.use-threaded-timers':False,'server.tweaks.2da-engine-cache-size':1000,'server.tweaks.2da-user-cache-size':1000,'server.vault.backup-server-characters':True,'server.autosave.enabled':False,'server.autosave.interval':0,'taskmanager.threadpool.max-size':2}
 CORE={'max_players':(1,96),'pvp':(0,2),'difficulty':(1,4),'min_level':(1,40),'max_level':(1,40)}
@@ -141,8 +141,6 @@ class Agent:
     self.progress(job,('Installing local file ' if plan['edition'].startswith('local:') else 'Downloading ')+info['path'],file=index+1,files=len(manifest['files']))
     asset=local_modules.asset(self,info) if plan['edition'].startswith('local:') else self.repo.fetch(info);target=safe(home,info['path']);target.parent.mkdir(parents=True,exist_ok=True);tmp=target.with_name('.'+target.name+'.install');shutil.copyfile(asset,tmp);os.chmod(tmp,0o600);os.replace(tmp,target)
    self.prepare_settings(w);atomic_json(self.root/'instances'/key/'manifest.json',plan['manifest'])
-   if self.config.get('nwsync_image'):
-    nwsync.build(self,w,lambda message:self.progress(job,message))
    if w['database']=='mariadb' and not w.get('database_configured'):
     self.progress(job,'Preparing the private world database');managed_database.prepare(self,w)
    w['phase']='ready';self.write(w);self.audit(w,'Provisioned','Prepared edition installed; server remains stopped.')
@@ -159,6 +157,8 @@ class Agent:
   with self.lock:
    require(not self.busy,'Another provisioning job is running.',409);job=read_json(self.root/'jobs'/(key+'.json'));require(job and job['state'] in ('failed','interrupted'),'This job cannot be retried.',409)
    if job.get('plan',{}).get('edition','').startswith('edition:') and not all(library.catalogs(self).values()):self.repo.request('/v1/entry?'+urlencode({'id':job['plan']['edition']}))
+   if job.get('kind')=='nwsync':
+    w=self.world(job['world']);require(w['phase']=='ready' and w.get('nwsync',{}).get('enabled'),'Enable NWSync in this server’s settings before rebuilding downloads.',409)
    job['state']='running';self.busy=True;self.progress(job,'Resuming deployment');threading.Thread(target=contextvars.copy_context().run,args=((nwsync.run_job,self,job) if job.get('kind')=='nwsync' else (self.install,job)),daemon=True).start();return {'job':key}
  def prepare_settings(self,w):
   return game_settings.prepare(self,w)

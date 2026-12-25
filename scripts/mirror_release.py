@@ -28,8 +28,9 @@ def mirror(destination,static,version=None):
   raw=release_io.download(address,16384);info=release_io.metadata(json.loads(raw))
   if not info.get('commit') or version is not None and version!=info['version']:raise ValueError('Release has no matching source provenance')
   (stage/'release.json').write_bytes(raw);base=release_io.url(info).rsplit('/',1)[0]+'/'
-  for name in (info['filename'],'SHA256SUMS','install.py','install.sh','uninstall.py',info['filename']+'.sigstore.json'):
+  for name in (info['filename'],'SHA256SUMS','install.py','uninstall.py',info['filename']+'.sigstore.json'):
    release_io.download(base+name,release_io.MAX_ARCHIVE if name==info['filename'] else release_verify.MAX_BUNDLE,stage/name)
+  if release_io.version(info['version'])<(0,9,3):release_io.download(base+'install.sh',release_verify.MAX_BUNDLE,stage/'install.sh')
   _,files=validate(stage,info['commit'])
   retained=destination/('v'+info['version'])
   if retained.exists():
@@ -40,7 +41,10 @@ def mirror(destination,static,version=None):
    for path in files:path.chmod(0o644)
    stage.chmod(0o755);stage.rename(retained)
   for name in (info['filename'],info['filename']+'.sigstore.json'):replace_file(retained/name,destination/name)
-  for name in ('install.py','install.sh','uninstall.py'):replace_file(retained/name,static/name)
+  for name in ('install.py','uninstall.py'):replace_file(retained/name,static/name)
+  obsolete=static/'install.sh'
+  if obsolete.is_symlink():raise ValueError('Refusing a symlink mirror target')
+  obsolete.unlink(missing_ok=True)
   # Latest is changed last, after every immutable versioned asset is in place.
   replace_file(retained/'release.json',destination/'latest.json')
   return info

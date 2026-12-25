@@ -344,3 +344,12 @@ My servers stays directly accessible. Library contains the catalogs, your module
 ## Authenticated releases and audit details
 
 See [release verification](../docs/RELEASES.md), [external network destinations](../docs/NETWORK.md), [recovery](../docs/RECOVERY.md) and the [engineering audit](../docs/AUDIT.md). Legacy installations retain their data and accounts but are not automatically marked verified. Use the new verified bootstrap once to establish provenance. Client & updates exposes the installation record without implying a runtime or host security scan.
+
+## Appearance and account controls
+
+Choose Dungeon crawl, Ember, Forest (the default), Moonlit, Parchment or Underdark
+in the header. The choice stays in this browser, including before sign-in, and
+does not change any world settings. Your local account name opens My account;
+Sign out is beside it, to the right of the theme selector. On small screens the
+controls wrap onto a second header row. No external assets or sign-in services
+are needed for themes.

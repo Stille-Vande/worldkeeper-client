@@ -10,7 +10,7 @@ class Packaging(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
   shutil.copytree(ROOT/'client',self.root/'client',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
-  for name in ('LICENSE','THIRD_PARTY_NOTICES.md','install.sh','.gitignore'):shutil.copyfile(ROOT/name,self.root/name)
+  for name in ('LICENSE','THIRD_PARTY_NOTICES.md','.gitignore'):shutil.copyfile(ROOT/name,self.root/name)
   self.git('init','-q');self.git('add','.');self.commit()
  def tearDown(self):self.tmp.cleanup()
  def git(self,*args):return subprocess.check_output(['git','-C',str(self.root),*args],stderr=subprocess.STDOUT)
@@ -23,7 +23,8 @@ class Packaging(unittest.TestCase):
    self.assertNotIn('worldkeeper-client/private-untracked.txt',tar.getnames())
    source=json.loads(tar.extractfile('worldkeeper-client/release-source.json').read())
    self.assertEqual(source['commit'],self.git('rev-parse','HEAD').decode().strip());self.assertEqual(source['version'],info['version'])
-  self.assertEqual((self.root/'dist/install.sh').read_bytes(),(ROOT/'install.sh').read_bytes())
+  self.assertFalse((self.root/'dist/install.sh').exists())
+  compile((self.root/'dist/install.py').read_text(),'<standalone Python installer>','exec')
   self.assertEqual((self.root/'dist/uninstall.py').read_bytes(),(ROOT/'client/uninstall.py').read_bytes())
  def test_dirty_tracked_source_and_symlinks_are_rejected(self):
   path=self.root/'client/install.py';path.write_text(path.read_text()+'\n# uncommitted\n')
@@ -39,14 +40,15 @@ class Packaging(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,'Changed release'):publish_release.validate(folder,info['commit'])
  def test_mirror_retains_github_bytes_and_refuses_replacement(self):
   info=build_release.build(self.root);folder=self.root/'dist';(folder/(info['filename']+'.sigstore.json')).write_text('{}')
-  files={p.name:p.read_bytes() for p in folder.iterdir()};destination=self.root/'mirror';static=self.root/'static'
+  files={p.name:p.read_bytes() for p in folder.iterdir()};destination=self.root/'mirror';static=self.root/'static';static.mkdir();(static/'install.sh').write_text('retired bootstrap')
   def download(url,limit,path=None,*args,**kwargs):
    raw=files[url.rsplit('/',1)[1]]
    if path:path.write_bytes(raw)
    return raw
   with patch.object(mirror_release.release_io,'download',side_effect=download),patch.object(publish_release.release_verify,'verify',return_value={'status':'VERIFIED'}):
    mirror_release.mirror(destination,static,info['version']);mirror_release.mirror(destination,static,info['version'])
-   for name in ('install.py','install.sh','uninstall.py'):self.assertEqual((static/name).read_bytes(),files[name])
+   for name in ('install.py','uninstall.py'):self.assertEqual((static/name).read_bytes(),files[name])
+   self.assertFalse((static/'install.sh').exists())
    self.assertEqual((destination/info['filename']).read_bytes(),files[info['filename']]);self.assertEqual((destination/'latest.json').read_bytes(),files['release.json'])
    (destination/('v'+info['version'])/'install.py').write_text('changed')
    with self.assertRaisesRegex(ValueError,'Never replace'):mirror_release.mirror(destination,static,info['version'])

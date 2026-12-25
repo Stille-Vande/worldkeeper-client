@@ -31,9 +31,8 @@ def build(root=ROOT,output=None):
  for name,constant in (('worldkeeper/agent.py','VERSION'),('worldkeeper/__init__.py','__version__')):
   if not re.search(('^'+constant+r"\s*=\s*['\"]"+re.escape(version)+r"['\"]").encode(),files[name],re.M):raise ValueError('Inconsistent source version: '+name)
  files['release-source.json']=(json.dumps({'repository':REPOSITORY,'commit':commit,'version':version},sort_keys=True)+'\n').encode()
- from bootstrap_source import program,shell
- launcher=program();shell_launcher=shell()
- if (root/'install.sh').read_text()!=shell_launcher:raise ValueError('Regenerate install.sh with scripts/bootstrap_source.py')
+ from bootstrap_source import program
+ launcher=program()
  out.mkdir(parents=True,exist_ok=True)
  archive=out/('worldkeeper-client-'+version+'.tar.gz')
  with archive.open('wb') as raw,gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0) as zipped:
@@ -46,9 +45,8 @@ def build(root=ROOT,output=None):
        'notes':['See the versioned changelog for changes and migration guidance.']}
  (out/'release.json').write_text(json.dumps(info,indent=2)+'\n')
  (out/'install.py').write_text(launcher)
- (out/'install.sh').write_text(shell_launcher)
  (out/'uninstall.py').write_bytes(files['uninstall.py'])
- assets=[archive,out/'release.json',out/'install.py',out/'install.sh',out/'uninstall.py']
+ assets=[archive,out/'release.json',out/'install.py',out/'uninstall.py']
  (out/'SHA256SUMS').write_text(''.join(sha(p)+'  '+p.name+'\n' for p in assets))
  return info
 

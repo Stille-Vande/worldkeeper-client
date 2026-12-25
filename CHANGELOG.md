@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.3 — Themes and Python installation
+
+- Add six local console themes, with Forest as the default and alphabetized choices. Theme preferences stay in the browser.
+- Place the local account name and sign-out controls at the top right beside the theme selector; the name opens My account.
+- Remove the shell installer. The GitHub checkout and generated standalone `install.py` still use the same attested release and protected privilege handoff. `uninstall.py` and console updates are unchanged.
+- New releases contain only Python install/remove entry points; previous published artifacts remain immutable.
+- Validation: 163 unit tests and eight browser suites in Chromium and Firefox, including Parchment hover contrast and account controls at 320–1440px. No module or player data changes.
+
+
 ## 0.9.2 — NWNX plugin controls
 
 - Added a compact, searchable NWNX tab to each world's administration page, with individual plugin checkboxes, official documentation links and template-default restoration.

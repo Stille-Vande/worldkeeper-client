@@ -72,7 +72,7 @@ confirmed. Adequate existing safeguards were not replaced merely to change desig
 | Requested phase | Review and implementation evidence |
 | --- | --- |
 | 1. Repository/architecture | Complete baseline file inventory, test baseline and findings above. |
-| 2. GitHub installation source | Root entry points, `client/bootstrap.py`, generated `install.sh`, canonical installer/uninstaller; website mirrors release assets. |
+| 2. GitHub installation source | Root entry points, `client/bootstrap.py`, generated standalone `install.py`, canonical installer/uninstaller; website mirrors release assets. |
 | 3. Unified release pipeline | `build_release.py`, `publish_release.py`, `mirror_release.py`, CI/release workflows; one builder and exact source/artifact identity. |
 | 4. Bootstrap | `release_io.py`, `release_verify.py`, `bootstrap.py`; synthetic malformed archives, metadata, interruption, identity, privilege-handoff and cleanup tests. |
 | 5. Provenance | `provenance.py`, protected evidence, local inspection command and collapsed update-view details. |

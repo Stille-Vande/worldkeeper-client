@@ -44,7 +44,7 @@ def error(e):return jsonify(error=str(e)),e.status
 def index():return send_from_directory(ROOT,'index.html')
 @app.get('/assets/<name>')
 def assets(name):
- require(name in ('client.js','updates.js','admin.js','local.js','users.js','security.js','transfers.js','client.css','mark.svg'),'Not found.',404);return send_from_directory(ROOT,name)
+ require(name in ('client.js','updates.js','admin.js','local.js','users.js','security.js','transfers.js','client.css','theme.css','theme.js','mark.svg'),'Not found.',404);return send_from_directory(ROOT,name)
 @app.get('/api/session')
 def current():return jsonify(session())
 @app.get('/api/auth_status')

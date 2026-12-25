@@ -17,7 +17,7 @@ python3 install.py
 ```
 
 Review the bootstrap source before running it. Both this entry point and the
-website's generated `install.sh`/`install.py` download the same published GitHub
+website's generated `install.py` download the same published GitHub
 release. They do not maintain independent installation implementations. Run the
 bootstrap without sudo where possible: it downloads, verifies and checks the
 archive first, then requests administrative access. Running it under sudo remains
@@ -114,7 +114,7 @@ container vulnerability scans and community-module safety.
 commit. Untracked files, secrets in local ignored files and build caches are not
 included. Symlinks and nonregular tracked payloads are rejected. Version constants
 must agree. `release-source.json` inside the archive and the release manifest name
-the exact source commit. The same builder generates the two website bootstraps,
+the exact source commit. The same builder generates the standalone Python installer,
 standalone uninstaller and `SHA256SUMS`.
 
 A maintainer approves a release by committing `.github/release.json` with its
@@ -139,7 +139,7 @@ explicit release and static-asset directories. It fetches GitHub artifacts,
 verifies archive provenance and the attested checksum inventory, compares copied
 bytes, retains an immutable version directory and changes `latest.json` last.
 It never rebuilds or repackages software. The website routes must permit the
-archive and its `.sigstore.json` bundle. The website's three installer/removal
+archive and its `.sigstore.json` bundle. The website's two installer/removal
 assets come directly from that release.
 
 Offline installations/updates are not supported by the automatic bootstrap:

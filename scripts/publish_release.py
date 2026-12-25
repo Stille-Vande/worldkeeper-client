@@ -15,7 +15,9 @@ def require(value,message):
 def validate(folder,commit):
  info=release_io.metadata(json.loads((folder/'release.json').read_text()))
  require(info.get('commit')==commit,'Release must match the exact workflow source commit')
- names={info['filename'],'release.json','SHA256SUMS','install.py','install.sh','uninstall.py',info['filename']+'.sigstore.json'}
+ names={info['filename'],'release.json','SHA256SUMS','install.py','uninstall.py',info['filename']+'.sigstore.json'}
+ # Previously published releases remain immutable and can still be mirrored.
+ if release_io.version(info['version'])<(0,9,3):names.add('install.sh')
  require({p.name for p in folder.iterdir()}==names and all(p.is_file() and not p.is_symlink() for p in folder.iterdir()),'Unexpected release assets')
  checks={}
  for line in (folder/'SHA256SUMS').read_text().splitlines():

@@ -2,7 +2,7 @@
 """Nonexecuting syntax, version, generated-bootstrap and workflow checks."""
 import ast,re,subprocess,sys
 from pathlib import Path
-from bootstrap_source import shell
+from bootstrap_source import program
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
@@ -11,8 +11,8 @@ def main():
    if '__pycache__' not in path.parts:ast.parse(path.read_text(),filename=str(path))
  for name in ('client/bootstrap.py','client/install.py','client/uninstall.py','client/worldkeeper/release_io.py','client/worldkeeper/release_verify.py','client/worldkeeper/provenance.py'):
   ast.parse((ROOT/name).read_text(),filename=name,feature_version=(3,9))
- if (ROOT/'install.sh').read_text()!=shell():raise ValueError('Generated install.sh differs from its reviewed source')
- subprocess.run(['sh','-n',str(ROOT/'install.sh')],check=True)
+ if (ROOT/'install.sh').exists():raise ValueError('Use the Python installer; no shell bootstrap is distributed')
+ ast.parse(program(),filename='<generated install.py>',feature_version=(3,9))
  subprocess.run([sys.executable,str(ROOT/'install.py'),'--help'],check=True,stdout=subprocess.DEVNULL)
  for name in ('LICENSE','THIRD_PARTY_NOTICES.md'):
   expected=(ROOT/name).read_bytes().replace(b'](client/',b'](').replace(b'`client/',b'`')

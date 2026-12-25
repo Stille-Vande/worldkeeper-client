@@ -30,7 +30,7 @@ By default, open **https://127.0.0.1:5121** on the host. The installation genera
 
 After setup, update through **Client & updates**. Existing installations older than 0.8.1 need a one-time installation from the current Git checkout before using the UI updater. Remove the installation with **uninstall.py**, which offers exports and a recovery backup. For LAN/headless access, encryption, NWSync and recovery, follow the [administration manual](client/README.md). NWSync is disabled by default. Your own modules, credentials and saves stay local.
 
-The root `install.py` and generated website bootstrap install the same published GitHub release. Authenticated releases include verified build provenance; explicit developer installs use `--from-source` and are labeled UNVERIFIED. See [release verification and legacy migration](docs/RELEASES.md). Installation/update builds Docker images and needs Internet access. Stop worlds and finish other jobs before updating.
+The root `install.py` and standalone Python installer install the same published GitHub release. Installation and removal use only `install.py` and `uninstall.py`; there is no shell bootstrap. Authenticated releases include verified build provenance; explicit developer installs use `--from-source` and are labeled UNVERIFIED. See [release verification and legacy migration](docs/RELEASES.md). Installation/update builds Docker images and needs Internet access. Stop worlds and finish other jobs before updating.
 
 ## Understand the trust boundary
 

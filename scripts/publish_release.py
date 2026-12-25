@@ -12,6 +12,19 @@ def api(path):return json.loads(command('gh','api',path))
 def require(value,message):
  if not value:raise ValueError(message)
 
+def release_notes(version):
+ sections=re.split(r'^## ',(ROOT/'CHANGELOG.md').read_text(),flags=re.M)
+ matches=[s for s in sections[1:] if re.match(re.escape(version)+r'(?:\s|$)',s)]
+ require(len(matches)==1,'Release needs one matching changelog section')
+ summary=matches[0].partition('\n')[2].strip()
+ require(summary,'Release changelog section is empty')
+ base=f'https://github.com/{REPO}/blob/v{version}'
+ return (summary+'\n\n## Get started\n\n'
+  'New to Worldkeeper? [Follow the installation guide]('+base+'/README.md#get-started) to get your first server running. '
+  'Already hosting? Stop your worlds, then open **Client & updates** to install this release.\n\n'
+  '[Ask a question](https://github.com/'+REPO+'/discussions) · '
+  '[Release verification]('+base+'/docs/RELEASES.md) · [Backup and recovery]('+base+'/docs/RECOVERY.md)\n')
+
 def validate(folder,commit):
  info=release_io.metadata(json.loads((folder/'release.json').read_text()))
  require(info.get('commit')==commit,'Release must match the exact workflow source commit')
@@ -56,7 +69,7 @@ def main():
    print('Published release already matches; no changes made');return
  else:
   with tempfile.TemporaryDirectory(prefix='worldkeeper-notes-') as tmp:
-   notes=Path(tmp)/'notes.md';notes.write_text('Install from the GitHub checkout with `python3 install.py`. This release includes authenticated build provenance and versioned bootstrap scripts. See CHANGELOG.md, docs/AUDIT.md and docs/RELEASES.md for validation evidence and migration guidance.\n\nCommunity modules, credentials and player data are not included.\n')
+   notes=Path(tmp)/'notes.md';notes.write_text(release_notes(info['version']))
    command('gh','release','create',tag,*map(str,files),'--repo',REPO,'--draft','--target',commit,'--title','Worldkeeper '+info['version'],'--notes-file',str(notes))
  args=['gh','release','edit',tag,'--repo',REPO,'--draft=false','--prerelease='+str(request['prerelease']).lower()]
  if not request['prerelease']:args+=['--latest']

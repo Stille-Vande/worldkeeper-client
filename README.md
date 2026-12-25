@@ -1,65 +1,74 @@
 # Worldkeeper
 
-An automated, containerized NWN:EE adventure and persistent world provisioning client for Linux and Docker. Preserve original community content, manage worlds locally, and see what has—and has not—been validated.
+**Host a Neverwinter Nights adventure with friends, or give your persistent world a home.**
 
-[Website and installation guide](https://client.dungeon-master.ai/) · [Adventures](https://adventures.dungeon-master.ai/) · [Persistent worlds](https://worlds.dungeon-master.ai/) · [Administration manual](client/README.md)
+Worldkeeper brings your NWN: Enhanced Edition servers into one web console. Browse adventures and persistent worlds, bring your own module, and look after your games from your browser. It runs on your Linux machine, with Docker handling the containers underneath.
 
-## What it does
+NWN's community has spent decades making worlds worth playing. Worldkeeper helps with the work of getting those worlds running and keeping them around for the next session.
 
-- Browse public module catalogs or import your own module and supporting files with a guided dependency review.
-- Turn off either public directory, or both for personal-module hosting; local accounts and server management remain available.
-- Download checksum-verified server and player dependencies; provision a stopped world before starting it.
-- Manage server settings, allocation, players, saves, archives, exports and imports from a local web console.
-- Use local usernames, passwords and per-user permissions, stored in a private MariaDB.
-- Run one active world on UDP 5121. Administration and optional NWSync share TCP 5121.
-- Review and install published client updates from the local console, with progress and recovery snapshots.
+[Get started](#get-started) · [Browse adventures](https://adventures.dungeon-master.ai/) · [Browse persistent worlds](https://worlds.dungeon-master.ai/) · [Ask a question](https://github.com/Stille-Vande/worldkeeper-client/discussions)
 
-Original community resources are the default. Provisioning readiness is not a claim of full NWN:EE gameplay compatibility. Startup, player entry, static analysis, repair verification and gameplay require separate evidence. Any future compatibility repair must be a separate, optional, documented edition.
+## What you can do
 
-## Install
+- **Find your next game.** Browse the adventure and persistent-world libraries, save favorites, and download a module with the files its template needs. Player downloads have their own link, so your group can get ready too.
+- **Bring your own world.** Upload a module, folder or ZIP. The guided setup helps you check HAKs and TLKs, choose server options, and save a template you can use again.
+- **Run things from your browser.** Start and stop servers, adjust world settings, read logs, and manage players where the module supports it. NWNX plugins have checkboxes and links to their documentation.
+- **Keep a collection ready to play.** Install several worlds and run one at a time. Archive a world between campaigns, keep its progress, and bring it back when your group returns.
+- **Take your games with you.** Back up progress and export or import worlds, including supported local databases. The removal tool offers to save your worlds before uninstalling.
+- **Share the administration.** Create local accounts and choose who can manage which servers. Your group doesn't need an external account service to sign in.
+- **Make it your own.** Pick from six themes, use optional NWSync for player resources, and install client updates from the console when you're ready.
 
-Requires Linux **x86-64**, Python 3.9 or newer, Docker Engine and the Docker Compose plugin. The installer does not install Docker or change your firewall.
+Hosting your own PW? You can switch off both public directories and use Worldkeeper just for your own modules. Local server management keeps working, and update checks happen when you request them. Your private modules, accounts and saves stay on your host.
+
+## Get started
+
+You'll need **Linux x86-64**, **Git**, **Python 3.9 or newer**, **Docker Engine** and the **Docker Compose plugin**. Players connect using Neverwinter Nights: Enhanced Edition.
 
 ```sh
 git clone https://github.com/Stille-Vande/worldkeeper-client.git
 cd worldkeeper-client
-# Review the source; verification happens before sudo is requested.
 python3 install.py
 ```
 
-By default, open **https://127.0.0.1:5121** on the host. The installation generates a local certificate; verify/trust it or install your own certificate. Use the one-time key in `/opt/worldkeeper/access.txt` to create your local administrator account. Subsequent sign-ins use your local username and password. Public module downloads need no account.
+The installer downloads and verifies the published GitHub release, then asks for administrator access to set up Worldkeeper.
 
-After setup, update through **Client & updates**. Existing installations older than 0.8.1 need a one-time installation from the current Git checkout before using the UI updater. Remove the installation with **uninstall.py**, which offers exports and a recovery backup. For LAN/headless access, encryption, NWSync and recovery, follow the [administration manual](client/README.md). NWSync is disabled by default. Your own modules, credentials and saves stay local.
+1. Open **https://127.0.0.1:5121** on the host. Setup creates a local HTTPS certificate; follow the [certificate guidance](client/README.md#nwsync-and-encryption) to trust it or use your own.
+2. Enter the one-time setup key from `/opt/worldkeeper/access.txt`, then create your local administrator account.
+3. Choose an adventure, a persistent world, or **My modules → Add your module**. Review the setup, provision the server, and press **Start** when you're ready.
 
-The root `install.py` and standalone Python installer install the same published GitHub release. Installation and removal use only `install.py` and `uninstall.py`; there is no shell bootstrap. Authenticated releases include verified build provenance; explicit developer installs use `--from-source` and are labeled UNVERIFIED. See [release verification and legacy migration](docs/RELEASES.md). Installation/update builds Docker images and needs Internet access. Stop worlds and finish other jobs before updating.
+Using a headless server or connecting from another computer? The [administration guide](client/README.md) covers LAN access, networking and setup. The stack uses **TCP 5121** for administration and optional NWSync, and **UDP 5121** for the active game. The installer leaves Docker installation and firewall rules to you.
 
-## Understand the trust boundary
+Once you're set up, **Client & updates** handles updates. To uninstall, run `sudo python3 uninstall.py` from your checkout; it offers backups first. See the [update and recovery guide](docs/RECOVERY.md) for older installations and recovery options.
 
-The management worker controls Docker and therefore has effective host-administrator privileges. The worker and the temporary update helper receive the Docker socket. Game, database, console and NWSync containers do not.
+## About the modules
 
-The stack publishes only TCP/UDP 5121, but it is **not offline or outbound-network isolated**. Enabled catalogs and downloads, requested updates, image/package builds and game services can need external connections. Both public directories can be disabled; update checks are manual. See [architecture](docs/ARCHITECTURE.md), the [external destination inventory](docs/NETWORK.md), [recovery guidance](docs/RECOVERY.md), the [manual](client/README.md#network-and-trust-disclosure), and [security reporting](SECURITY.md).
+The library brings together work by NWN community authors. Original editions preserve their files; any compatibility changes belong in a separate, documented edition. A deployment template helps get a module onto a server, but doesn't mean every quest or multiplayer session has been tested. Check each listing's validation details when choosing a game.
 
-Tests and security scans reduce risk; they do not prove that software contains no vulnerabilities. This repository contains client source and synthetic tests, not production credentials, security incident reports, game assets or the community module archive.
+## Help, ideas and contributions
 
-## Develop
+Have a question, a world you're trying to host, or an idea for making the client better? Come by [Discussions](https://github.com/Stille-Vande/worldkeeper-client/discussions). If something isn't working, [open an issue](https://github.com/Stille-Vande/worldkeeper-client/issues) and tell us what happened.
 
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r client/requirements.txt
-python scripts/run_tests.py
-```
+Code, documentation fixes and feedback are all welcome. [Contributing](CONTRIBUTING.md) explains how to get started and run the tests.
 
-Unit tests use temporary files and fake Docker/HTTP services. They do not deploy games or require a Docker socket or database server. [Contributing](CONTRIBUTING.md) describes browser tests and release packaging.
+## Under the hood
+
+Worldkeeper is open source, including its installers, Docker definitions, update tools and application code. Releases are built on GitHub and checked against their published build provenance during installation and updates.
+
+The management worker controls Docker, which gives it host-administrator authority. Give console access to people you trust and keep your host updated. Catalog downloads, installation and requested updates use the internet; turning off the directories isn't a network firewall. The guides below explain the details.
+
+| Guide | What's inside |
+| --- | --- |
+| [Administration](client/README.md) | Setup, settings, accounts, your own modules and everyday use |
+| [NWNX plugins](docs/NWNX.md) | Included plugins, configuration and module requirements |
+| [Backups and recovery](docs/RECOVERY.md) | Updates, backups and getting running again |
+| [Architecture](docs/ARCHITECTURE.md) | What each container does and how they fit together |
+| [Network connections](docs/NETWORK.md) | Where the client connects and why |
+| [Releases and verification](docs/RELEASES.md) | How releases are built, installed and verified |
+| [Security](SECURITY.md) | Reporting a concern and the scope of our checks |
+| [Changelog](CHANGELOG.md) | What's new in each version |
 
 ## License
 
+Worldkeeper is free, open-source software under [GPLv3](LICENSE) (`GPL-3.0-only`). Community modules and other bundled components keep their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md). Neverwinter Nights belongs to its respective owners; Worldkeeper is a community project and isn't affiliated with them.
+
 Copyright (C) 2026 Stille-Vande and Worldkeeper contributors.
-
-Worldkeeper's original code is licensed under **GNU GPL version 3 only** (`GPL-3.0-only`), without warranty. See [LICENSE](LICENSE). Upstream components and community content retain their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md). This project is not affiliated with or endorsed by the owners of Neverwinter Nights.
-
-### NWNX plugins
-
-Open a server's **Manage → NWNX plugins** tab to choose its plugins and read their official documentation. Stop the server before saving changes. All plugins from the bundled official NWNX release are installed; each world's template supplies its starting selection. [Runtime details and limits](docs/NWNX.md).
-
-Questions, requests and feedback belong in [GitHub Discussions](https://github.com/Stille-Vande/worldkeeper-client/discussions). Use [Issues](https://github.com/Stille-Vande/worldkeeper-client/issues) for reproducible bugs and the [private security-reporting process](SECURITY.md) for suspected vulnerabilities.

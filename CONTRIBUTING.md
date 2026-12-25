@@ -1,6 +1,8 @@
-# Contributing
+# Contributing to Worldkeeper
 
-Use [Discussions](https://github.com/Stille-Vande/worldkeeper-client/discussions) for feature requests, questions and feedback. Open an issue for a reproducible client bug. Use the [private reporting process](SECURITY.md) for vulnerabilities. Keep credentials, saved games and third-party module content out of issues and pull requests.
+Thanks for taking an interest in Worldkeeper. You can help by fixing a bug, improving a guide, trying a release, or telling us where hosting a game feels harder than it should.
+
+Start a [Discussion](https://github.com/Stille-Vande/worldkeeper-client/discussions) for questions, ideas and feedback. For a bug, open an issue with the client version, what you expected and what happened. Small examples make it much easier to help. Please keep credentials, saved games and private module files out of public posts; [security concerns have a private reporting route](SECURITY.md).
 
 Changes contributed to this repository are licensed under GPL-3.0-only. Preserve existing third-party notices. Contributors must have the right to share their contributions; community module authors retain their own rights.
 
@@ -19,9 +21,12 @@ same process; pull requests themselves cannot publish releases.
 
 ## Local checks
 
-Use Python 3.12 or 3.13 for development. Create a virtual environment, install `client/requirements.txt`, then run:
+Use Python 3.12 or 3.13 for development. From your checkout:
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r client/requirements.txt
 python scripts/run_tests.py
 ```
 

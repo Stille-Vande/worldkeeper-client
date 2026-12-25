@@ -8,4 +8,4 @@ contact_links:
     about: Report suspected vulnerabilities privately. Do not include secrets in public issues.
   - name: Installation and administration guide
     url: https://client.dungeon-master.ai/
-    about: Read setup, requirements and client behavior.
+    about: Get your first server running and learn your way around the console.

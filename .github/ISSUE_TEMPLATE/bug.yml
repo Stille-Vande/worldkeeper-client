@@ -1,9 +1,9 @@
-name: Client bug
-description: Report a reproducible client problem using non-sensitive information.
+name: Something isn't working
+description: Tell us what happened so we can help track it down.
 body:
   - type: markdown
     attributes:
-      value: "Use private vulnerability reporting for security issues. Do not include credentials, private files or player data."
+      value: "Thanks for reporting a problem. Please leave passwords, private files and player data out of your post. For a security concern, use the private reporting link instead."
   - type: input
     id: version
     attributes:
@@ -14,6 +14,6 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Include expected and actual behavior. Use synthetic examples and redact logs.
+      description: What were you trying to do, what did you expect, and what happened instead? A small example or log excerpt helps; remove any private information first.
     validations:
       required: true

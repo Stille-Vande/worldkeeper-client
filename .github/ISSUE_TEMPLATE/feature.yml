@@ -1,10 +1,10 @@
 name: Feature request
-description: Suggest a focused client improvement.
+description: Share an idea that would make hosting a game easier.
 body:
   - type: textarea
     id: proposal
     attributes:
-      label: Problem and proposed improvement
-      description: Describe the hosting task this would help you complete.
+      label: What would you like to see?
+      description: Tell us how you would use it and what would work better for you.
     validations:
       required: true

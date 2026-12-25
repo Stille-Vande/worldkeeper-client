@@ -6,6 +6,20 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'scripts'))
 import build_release,mirror_release,publish_release
 from tests.client_release import metadata
 
+class ReleaseNotes(unittest.TestCase):
+ def test_selects_exact_version_and_links_to_versioned_guides(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);(root/'CHANGELOG.md').write_text('# Changes\n\n## 1.2.30 — Later\nWrong release\n\n## 1.2.3 — New features\nUseful hosting improvements.\n\n## 1.2.2\nOlder changes\n')
+   with patch.object(publish_release,'ROOT',root):notes=publish_release.release_notes('1.2.3')
+   self.assertIn('Useful hosting improvements.',notes);self.assertNotIn('Wrong release',notes);self.assertNotIn('Older changes',notes)
+   self.assertIn('/blob/v1.2.3/README.md#get-started',notes)
+ def test_missing_empty_or_duplicate_section_is_not_published(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp)
+   for text in ('## 1.2.30\nAnother release\n','## 1.2.3\n\n','## 1.2.3\nFirst\n## 1.2.3\nSecond\n'):
+    (root/'CHANGELOG.md').write_text(text)
+    with patch.object(publish_release,'ROOT',root),self.assertRaises(ValueError):publish_release.release_notes('1.2.3')
+
 class Packaging(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)

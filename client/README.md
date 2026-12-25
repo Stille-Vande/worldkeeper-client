@@ -1,4 +1,20 @@
-# Worldkeeper hosting client
+# Worldkeeper administration guide
+
+This guide covers getting your first game running and looking after it afterward.
+Use the built-in libraries to find something to play, or bring a world of your own.
+Once a server is set up, you manage it from the same web console either way.
+
+- [Install and start your first server](#getting-started)
+- [Manage servers and saves](#local-administration)
+- [Bring your own modules](#your-own-modules)
+- [Update Worldkeeper](#updates-from-the-console-080)
+- [Move worlds or uninstall](#export-import-and-complete-removal-070)
+- [Set up NWSync and HTTPS](#nwsync-and-encryption)
+- [Choose a theme](#appearance-and-account-controls)
+
+Need a hand? Ask in [Discussions](https://github.com/Stille-Vande/worldkeeper-client/discussions).
+
+## Getting started
 
 Linux x86-64 and Docker Engine with the Compose plugin are required. The local
 stack publishes only TCP 5121 and UDP 5121. Administration and NWSync share TCP;

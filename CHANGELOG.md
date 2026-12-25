@@ -1,15 +1,18 @@
 # Changelog
 
-## 0.9.4 — Personal modules and optional directories
+## 0.9.4 — Bring your own world
 
-- Guide personal imports through upload, file checks, server setup and review. Show missing server/player HAKs and TLKs, conflicting destinations and lowercase filename adjustments before saving.
-- Save unfinished choices locally; retain matching file choices when adding dependencies. Resume uploads by verifying every received byte range and safely retry chunks after interrupted acknowledgements.
-- Choose native persistence or private MariaDB and the bundled official NWNX plugins. Templates use the existing provisioning and server-administration screens; imported game resources remain unchanged.
-- Add separate Adventures and Persistent worlds directory checkboxes, both enabled by default. Disabling both stops catalog API downloads and browsing while retaining personal imports and existing servers.
-- Check GitHub for updates only on explicit request. Opening Client & updates reads the last local result. Verified release installation and recovery remain unchanged.
-- Document private-PW operation, network boundaries, import validation and community support. No changes to game content, player data, ports or existing account permissions.
+Hosting a module of your own now has a guided setup, and you can choose whether the public libraries appear in your console.
 
-- Validation: 170 unit tests on Python 3.12 and 3.13; eight browser suites in Chromium and Firefox; source checks, repository/history secret scanning, Python dependency audit and high-severity static analysis. These checks do not certify gameplay or complete security.
+- **A clearer path from upload to server.** My modules walks you through uploading files, checking dependencies, choosing server options and saving a reusable template. Missing HAKs/TLKs, filename adjustments and conflicting file locations appear before you finish.
+- **Pick up where you left off.** Setup choices survive a refresh, and interrupted uploads can resume after checking the parts already received. Adding a missing file keeps the choices you've already made for unchanged files.
+- **Choose what your world needs.** Select native persistence or a private MariaDB database and choose from the bundled NWNX plugins. Once provisioned, your module has the same administration screens as a library download. Original game files stay unchanged.
+- **Keep the public libraries, or make room for your own collection.** Adventures and Persistent worlds now have separate switches, both on by default. Switch both off to stop catalog browsing and new API downloads while keeping local imports and server management available.
+- **Check for updates on your schedule.** Opening Client & updates shows the last result; the Check for updates button contacts GitHub when you ask. The existing verified updater and recovery snapshots remain in place.
+
+Existing worlds, saves, accounts and permissions are retained. No changes to gameplay or the port setup.
+
+Checks run: 170 unit tests on Python 3.12 and 3.13; eight browser suites in Chromium and Firefox; source, secret, dependency and static-analysis checks. These cover the client, not gameplay validation of community modules.
 
 ## 0.9.3 — Themes and Python installation
 

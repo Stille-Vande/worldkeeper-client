@@ -4,6 +4,19 @@ Use [Discussions](https://github.com/Stille-Vande/worldkeeper-client/discussions
 
 Changes contributed to this repository are licensed under GPL-3.0-only. Preserve existing third-party notices. Contributors must have the right to share their contributions; community module authors retain their own rights.
 
+## Pull requests
+
+The default branch, `main`, requires a pull request and passing GitHub Actions
+checks: `unit (3.12)`, `unit (3.13)`, `browser` and `security`. The branch must be
+up to date before merging. Force pushes and deletion are blocked, with no bypass
+actors configured. These repository rules apply to maintainers too; a separate
+reviewer's approval is not required for the sole maintainer to merge a change.
+
+Develop on a separate branch, open a pull request and wait for its required
+checks before merging. If a required job is renamed, update the repository rule
+as part of that change. Release approval in `.github/release.json` follows this
+same process; pull requests themselves cannot publish releases.
+
 ## Local checks
 
 Use Python 3.12 or 3.13 for development. Create a virtual environment, install `client/requirements.txt`, then run:

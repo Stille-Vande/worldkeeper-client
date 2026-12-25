@@ -5,7 +5,7 @@
  function leave(){generation++;clearTimeout(timer);timer=null;}
  async function page(){
   leave();const mine=generation,box=K.content();box.replaceChildren();const panel=el('section',undefined,'card'),status=el('div'),progress=el('div');progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');
-  const check=el('button','Check for updates');check.onclick=()=>load(true);panel.append(el('h2','Worldkeeper client'),check,status,progress);box.append(panel);K.catalogControls(box);
+  const check=el('button','Check for updates');check.onclick=()=>load(true);panel.append(el('h2','Worldkeeper client'),check,status,progress);box.append(panel);
   const source=el('section',undefined,'card');source.append(el('h2','Source & license'),el('p','Worldkeeper is licensed under GPLv3. Published release packages contain the client source and license notices. Community content retains its own licenses.'));
   const links=el('div',undefined,'actions');links.append(link('GitHub source','https://github.com/Stille-Vande/worldkeeper-client'),link('Releases & checksums','https://github.com/Stille-Vande/worldkeeper-client/releases'),link('GPLv3 license','https://github.com/Stille-Vande/worldkeeper-client/blob/main/LICENSE'));source.append(links);box.append(source);
   function showJob(v){

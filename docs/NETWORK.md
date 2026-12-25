@@ -53,7 +53,7 @@ than access to one world; a backup may contain database credentials and player d
 ## Optional catalog connections
 
 Both public directories default to enabled. Administrators can switch them off
-under **Public directories** in My modules or Client & updates. With both off,
+at the top of **Browse adventures** and **Browse worlds**, respectively. With both off,
 the browser unloads the catalog frame and the worker rejects catalog API requests
 and new remote resource fetches. Personal imports and existing local servers do
 not depend on those services. Each directory can also be disabled individually.
